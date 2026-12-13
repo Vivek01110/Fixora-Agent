@@ -18,6 +18,11 @@ export function createDatabaseConnection(connectionString: string): DatabaseConn
     connectionString.includes('supabase.') && !connectionString.includes('sslmode=');
   const pool = new Pool({
     connectionString,
+    max: 6,
+    idleTimeoutMillis: 30_000,
+    connectionTimeoutMillis: 25_000,
+    keepAlive: true,
+    keepAliveInitialDelayMillis: 10_000,
     ssl: useSupabaseSsl ? { rejectUnauthorized: false } : undefined,
   });
   const db = drizzle(pool, { schema });

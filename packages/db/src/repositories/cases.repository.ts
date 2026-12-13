@@ -18,6 +18,7 @@ export interface CreateCaseInput {
   description: string;
   priority: CasePriority;
   requesterId: string;
+  requesterName?: string;
   requesterRole: UserRole;
   requestId?: string | null;
 }
@@ -25,7 +26,7 @@ export interface CreateCaseInput {
 export interface TransitionCaseInput {
   caseId: string;
   toState: CaseState;
-  actorId: string;
+  actorId?: string | null;
   actorRole: UserRole;
   reason?: string;
   requestId?: string | null;
@@ -61,14 +62,18 @@ export class CasesRepository {
 
   async createWithAudit(input: CreateCaseInput): Promise<CaseSummary> {
     return this.db.transaction(async (tx) => {
-      const [requester] = await tx
-        .select({ id: users.id, name: users.name })
-        .from(users)
-        .where(eq(users.id, input.requesterId))
-        .limit(1);
+      let resolvedRequesterName = input.requesterName?.trim();
+      if (!resolvedRequesterName) {
+        const [requester] = await tx
+          .select({ id: users.id, name: users.name })
+          .from(users)
+          .where(eq(users.id, input.requesterId))
+          .limit(1);
 
-      if (!requester) {
-        throw new NotFoundError('Requester user not found');
+        if (!requester) {
+          throw new NotFoundError('Requester user not found');
+        }
+        resolvedRequesterName = requester.name;
       }
 
       const [created] = await tx
@@ -81,34 +86,42 @@ export class CasesRepository {
           state: 'intake',
           requesterId: input.requesterId,
         })
-        .returning();
+        .returning()
+        .catch((error: unknown) => {
+          const code = (error as { code?: string })?.code;
+          if (code === '23503') {
+            throw new NotFoundError('Requester user not found');
+          }
+          throw error;
+        });
 
       if (!created) {
         throw new Error('Failed to create case');
       }
 
-      await tx.insert(messages).values({
-        caseId: created.id,
-        senderId: input.requesterId,
-        senderRole: input.requesterRole,
-        content: input.description,
-        metadata: { kind: 'initial_intake' },
-      });
+      await Promise.all([
+        tx.insert(messages).values({
+          caseId: created.id,
+          senderId: input.requesterId,
+          senderRole: input.requesterRole,
+          content: input.description,
+          metadata: { kind: 'initial_intake' },
+        }),
+        tx.insert(auditEvents).values({
+          caseId: created.id,
+          actorId: input.requesterId,
+          actorRole: input.requesterRole,
+          eventType: 'case.created',
+          entityType: 'case',
+          entityId: created.id,
+          fromState: null,
+          toState: 'intake',
+          payload: { title: created.title, priority: created.priority },
+          requestId: input.requestId ?? null,
+        }),
+      ]);
 
-      await tx.insert(auditEvents).values({
-        caseId: created.id,
-        actorId: input.requesterId,
-        actorRole: input.requesterRole,
-        eventType: 'case.created',
-        entityType: 'case',
-        entityId: created.id,
-        fromState: null,
-        toState: 'intake',
-        payload: { title: created.title, priority: created.priority },
-        requestId: input.requestId ?? null,
-      });
-
-      return mapCaseSummary(created, requester.name);
+      return mapCaseSummary(created, resolvedRequesterName);
     });
   }
 
@@ -178,7 +191,7 @@ export class CasesRepository {
 
       await tx.insert(auditEvents).values({
         caseId: updated.id,
-        actorId: input.actorId,
+        actorId: input.actorId ?? current.caseRow.requesterId,
         actorRole: input.actorRole,
         eventType: 'case.state_changed',
         entityType: 'case',

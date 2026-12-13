@@ -29,35 +29,18 @@ function normalizeTimelineRole(role: string): TimelineItem['actorRole'] {
  * Loads and merges chronological timeline items across messages, audit events,
  * decisions, classifications, facts, and evidence for a given case.
  */
-export async function fetchCaseTimeline(
-  db: DatabaseClient,
-  caseId: string,
-): Promise<TimelineItem[]> {
-  const [msgRows, auditRows, decisionRows, classRows, factRows, evidenceRows] =
-    await Promise.all([
-      db.select().from(messages).where(eq(messages.caseId, caseId)).orderBy(asc(messages.createdAt)),
-      db
-        .select()
-        .from(auditEvents)
-        .where(eq(auditEvents.caseId, caseId))
-        .orderBy(asc(auditEvents.createdAt)),
-      db
-        .select()
-        .from(decisions)
-        .where(eq(decisions.caseId, caseId))
-        .orderBy(asc(decisions.createdAt)),
-      db
-        .select()
-        .from(classifications)
-        .where(eq(classifications.caseId, caseId))
-        .orderBy(asc(classifications.createdAt)),
-      db
-        .select()
-        .from(caseFacts)
-        .where(eq(caseFacts.caseId, caseId))
-        .orderBy(asc(caseFacts.createdAt)),
-      db.select().from(evidence).where(eq(evidence.caseId, caseId)).orderBy(asc(evidence.createdAt)),
-    ]);
+export interface TimelineSourceRows {
+  msgRows: Array<typeof messages.$inferSelect>;
+  auditRows: Array<typeof auditEvents.$inferSelect>;
+  decisionRows: Array<typeof decisions.$inferSelect>;
+  classRows: Array<typeof classifications.$inferSelect>;
+  factRows: Array<typeof caseFacts.$inferSelect>;
+  evidenceRows: Array<typeof evidence.$inferSelect>;
+}
+
+/** Assembles and sorts timeline events from pre-fetched table rows without extra DB queries. */
+export function buildTimelineFromRows(rows: TimelineSourceRows): TimelineItem[] {
+  const { msgRows, auditRows, decisionRows, classRows, factRows, evidenceRows } = rows;
 
   const items: TimelineItem[] = [
     ...msgRows.map((m) => ({
@@ -125,4 +108,47 @@ export async function fetchCaseTimeline(
   ];
 
   return items.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+/**
+ * Loads and merges chronological timeline items across messages, audit events,
+ * decisions, classifications, facts, and evidence for a given case.
+ */
+export async function fetchCaseTimeline(
+  db: DatabaseClient,
+  caseId: string,
+): Promise<TimelineItem[]> {
+  const [msgRows, auditRows, decisionRows, classRows, factRows, evidenceRows] = await Promise.all([
+    db.select().from(messages).where(eq(messages.caseId, caseId)).orderBy(asc(messages.createdAt)),
+    db
+      .select()
+      .from(auditEvents)
+      .where(eq(auditEvents.caseId, caseId))
+      .orderBy(asc(auditEvents.createdAt)),
+    db
+      .select()
+      .from(decisions)
+      .where(eq(decisions.caseId, caseId))
+      .orderBy(asc(decisions.createdAt)),
+    db
+      .select()
+      .from(classifications)
+      .where(eq(classifications.caseId, caseId))
+      .orderBy(asc(classifications.createdAt)),
+    db
+      .select()
+      .from(caseFacts)
+      .where(eq(caseFacts.caseId, caseId))
+      .orderBy(asc(caseFacts.createdAt)),
+    db.select().from(evidence).where(eq(evidence.caseId, caseId)).orderBy(asc(evidence.createdAt)),
+  ]);
+
+  return buildTimelineFromRows({
+    msgRows,
+    auditRows,
+    decisionRows,
+    classRows,
+    factRows,
+    evidenceRows,
+  });
 }

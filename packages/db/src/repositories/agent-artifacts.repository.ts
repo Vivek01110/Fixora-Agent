@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { DatabaseClient } from '../client.js';
 import { auditEvents, caseFacts, evidence, messages, openQuestions } from '../schema/index.js';
 import { notifyCaseUpdated } from './case-events.repository.js';
@@ -24,6 +24,8 @@ export interface RecordIntakeInput {
   newQuestions: string[];
   suggestedReplies?: string[];
   agentReply: string;
+  resolveOpenQuestions?: boolean;
+  skipNotify?: boolean;
   requestId?: string | null;
 }
 
@@ -67,36 +69,55 @@ export class AgentArtifactsRepository {
 
   async recordIntakeTurn(input: RecordIntakeInput): Promise<void> {
     await this.db.transaction(async (tx) => {
-      const existingFacts = await tx
-        .select({ factKey: caseFacts.factKey })
-        .from(caseFacts)
-        .where(eq(caseFacts.caseId, input.caseId));
-      const knownKeys = new Set(existingFacts.map((f) => f.factKey.toLowerCase()));
+      const [existingFacts, existingQuestions] = await Promise.all([
+        tx
+          .select({ factKey: caseFacts.factKey })
+          .from(caseFacts)
+          .where(eq(caseFacts.caseId, input.caseId)),
+        tx
+          .select({ question: openQuestions.question })
+          .from(openQuestions)
+          .where(eq(openQuestions.caseId, input.caseId)),
+      ]);
 
+      const knownKeys = new Set(existingFacts.map((f) => f.factKey.toLowerCase()));
+      const factsToInsert: Array<{
+        caseId: string;
+        factKey: string;
+        value: string;
+        source: string;
+      }> = [];
       for (const fact of input.facts) {
-        if (!knownKeys.has(fact.factKey.toLowerCase())) {
-          await tx.insert(caseFacts).values({
+        const lower = fact.factKey.toLowerCase();
+        if (!knownKeys.has(lower)) {
+          factsToInsert.push({
             caseId: input.caseId,
             factKey: fact.factKey,
             value: fact.value,
             source: fact.source,
           });
-          knownKeys.add(fact.factKey.toLowerCase());
+          knownKeys.add(lower);
         }
       }
 
-      const existingQuestions = await tx
-        .select({ question: openQuestions.question })
-        .from(openQuestions)
-        .where(eq(openQuestions.caseId, input.caseId));
-      const knownQuestions = new Set(
-        existingQuestions.map((q) => q.question.trim().toLowerCase()),
-      );
+      if (input.resolveOpenQuestions) {
+        await tx
+          .update(openQuestions)
+          .set({ status: 'answered', answeredAt: new Date() })
+          .where(and(eq(openQuestions.caseId, input.caseId), eq(openQuestions.status, 'open')));
+      }
 
+      const knownQuestions = new Set(existingQuestions.map((q) => q.question.trim().toLowerCase()));
+      const questionsToInsert: Array<{
+        caseId: string;
+        question: string;
+        askedBy: string;
+        status: 'open';
+      }> = [];
       for (const q of input.newQuestions.slice(0, 2)) {
         const normalized = q.trim().toLowerCase();
         if (!knownQuestions.has(normalized)) {
-          await tx.insert(openQuestions).values({
+          questionsToInsert.push({
             caseId: input.caseId,
             question: q.trim(),
             askedBy: 'agent',
@@ -106,7 +127,15 @@ export class AgentArtifactsRepository {
         }
       }
 
-      const [reply] = await tx
+      const writeOps: Array<Promise<unknown>> = [];
+      if (factsToInsert.length > 0) {
+        writeOps.push(tx.insert(caseFacts).values(factsToInsert));
+      }
+      if (questionsToInsert.length > 0) {
+        writeOps.push(tx.insert(openQuestions).values(questionsToInsert));
+      }
+
+      const replyPromise = tx
         .insert(messages)
         .values({
           caseId: input.caseId,
@@ -120,6 +149,11 @@ export class AgentArtifactsRepository {
         })
         .returning({ id: messages.id });
 
+      const [, [reply]] = await Promise.all([
+        writeOps.length > 0 ? Promise.all(writeOps) : Promise.resolve(),
+        replyPromise,
+      ]);
+
       if (reply) {
         await tx.insert(auditEvents).values({
           caseId: input.caseId,
@@ -128,13 +162,15 @@ export class AgentArtifactsRepository {
           eventType: 'agent.intake_completed',
           entityType: 'message',
           entityId: reply.id,
-          payload: { questionsAsked: input.newQuestions.length, factsAdded: input.facts.length },
+          payload: { questionsAsked: input.newQuestions.length, factsAdded: factsToInsert.length },
           requestId: input.requestId ?? null,
         });
       }
     });
 
-    await notifyCaseUpdated(this.db, input.caseId);
+    if (!input.skipNotify) {
+      await notifyCaseUpdated(this.db, input.caseId);
+    }
   }
 
   async addEvidence(input: {
