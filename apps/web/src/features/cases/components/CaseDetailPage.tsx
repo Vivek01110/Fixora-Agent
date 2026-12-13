@@ -13,6 +13,7 @@ import { CaseFilePanel } from './CaseFilePanel';
 import { ClassificationCard } from './ClassificationCard';
 import { ConflictsAndApprovalsPanel } from './ConflictsAndApprovalsPanel';
 import { EvidenceAndToolsPanel } from './EvidenceAndToolsPanel';
+import { OwnershipPanel } from './OwnershipPanel';
 import { PrdPanel } from './PrdPanel';
 
 export function CaseDetailPage(): React.JSX.Element {
@@ -145,6 +146,18 @@ export function CaseDetailPage(): React.JSX.Element {
         tickets={data.tickets}
         canResolveConflict={canOverride}
         canApprove={canApprove}
+      />
+
+      <OwnershipPanel
+        caseId={id}
+        caseState={data.case.state}
+        caseTitle={data.case.title}
+        duplicateLink={data.duplicateLink ?? null}
+        followUps={data.followUps ?? []}
+        notifications={data.notifications ?? []}
+        tickets={data.tickets}
+        canEdit={canOverride}
+        canConfirmVerification={canOverride || currentUser?.id === data.case.requesterId}
       />
 
       <Card>
