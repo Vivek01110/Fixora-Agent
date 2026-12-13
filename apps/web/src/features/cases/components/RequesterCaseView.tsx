@@ -15,10 +15,8 @@ interface RequesterCaseViewProps {
 }
 
 const REQUESTER_STEPS = [
-  { id: 1, title: 'Submitted' },
-  { id: 2, title: 'Clarifying Details' },
-  { id: 3, title: 'Engineer Reviewing' },
-  { id: 4, title: 'Ready to Confirm' },
+  { id: 1, title: 'Submitted' }, { id: 2, title: 'Clarifying Details' },
+  { id: 3, title: 'Engineer Reviewing' }, { id: 4, title: 'Ready to Confirm' },
 ] as const;
 
 const IN_PROGRESS_STATES = new Set<CaseState>([
@@ -69,6 +67,11 @@ export function RequesterCaseView({
     .reverse()
     .find((m) => m.senderRole === 'agent' && (m.suggestedReplies?.length ?? 0) > 0);
   const suggestedReplies = latestAgentMessage?.suggestedReplies ?? [];
+  const latestMessage = detail.messages[detail.messages.length - 1];
+  const isWaitingForAgent =
+    detail.case.state !== 'closed' &&
+    detail.case.state !== 'verifying' &&
+    (detail.messages.length <= 1 || latestMessage?.senderRole === 'requester');
   const stepIndex = getRequesterStepIndex(detail.case.state, openQuestions.length > 0);
   const friendlyCopy = getFriendlyStatusCopy(detail.case.state, openQuestions.length > 0);
 
@@ -103,10 +106,7 @@ export function RequesterCaseView({
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div className="flex items-center justify-between">
-        <Link
-          to="/cases"
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-        >
+        <Link to="/cases" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to My Requests
         </Link>
@@ -148,11 +148,7 @@ export function RequesterCaseView({
         </CardContent>
       </Card>
 
-      <RequesterFollowUpCard
-        openQuestions={openQuestions}
-        suggestedReplies={suggestedReplies}
-        onSelectSuggestion={setReplyDraft}
-      />
+      <RequesterFollowUpCard openQuestions={openQuestions} suggestedReplies={suggestedReplies} onSelectSuggestion={setReplyDraft} />
 
       <Card>
         <CardHeader>
@@ -179,6 +175,11 @@ export function RequesterCaseView({
                 </div>
               ))
             )}
+            {isWaitingForAgent ? (
+              <p role="status" className="rounded-md border border-blue-200 bg-blue-50/50 px-3 py-2 text-xs text-blue-800">
+                ResolveAI is analyzing your update and preparing the next response...
+              </p>
+            ) : null}
           </div>
           <form onSubmit={handleSendReply} className="space-y-2 border-t pt-3">
             <label htmlFor="requester-reply-input" className="text-xs font-medium text-muted-foreground">
@@ -192,11 +193,7 @@ export function RequesterCaseView({
               placeholder="Answer the question above or share any extra details..."
               className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
             />
-            {actionError ? (
-              <p role="alert" className="text-xs text-destructive">
-                {actionError}
-              </p>
-            ) : null}
+            {actionError ? <p role="alert" className="text-xs text-destructive">{actionError}</p> : null}
             <Button type="submit" size="sm" disabled={postMessageMutation.isPending || replyDraft.trim().length < 2}>
               {postMessageMutation.isPending ? 'Sending...' : 'Send Reply'}
             </Button>

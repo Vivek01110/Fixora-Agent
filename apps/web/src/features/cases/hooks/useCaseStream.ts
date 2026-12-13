@@ -16,12 +16,19 @@ export function useCaseStream(caseId: string): boolean {
       return;
     }
 
+    const mountedAt = performance.now();
+    let hasConnectedOnce = false;
+
     const source = new EventSource(`${API_V1_PREFIX}/cases/${caseId}/events`, {
       withCredentials: true,
     });
 
     source.addEventListener('connected', () => {
       setConnected(true);
+      if (hasConnectedOnce || performance.now() - mountedAt > 300) {
+        void queryClient.invalidateQueries({ queryKey: caseDetailQueryKey(caseId) });
+      }
+      hasConnectedOnce = true;
     });
 
     source.addEventListener('case_updated', () => {

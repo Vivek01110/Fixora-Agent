@@ -127,3 +127,16 @@ This log records technical choices, trade-offs, and rejected alternatives across
 - **Rejected Options**:
   - *Single generic detail layout hiding only one card*: leaves requesters overwhelmed by gateway logs, hypotheses, PRDs, and classification overrides.
   - *Direct editing of the live sandbox workspace without isolated testing*: bypasses patch-guard rules and fails to verify regressions before updating proposals or PRs.
+
+---
+
+## ADR-015: Persistent SSE Multiplexer, Deduplicated Detail Bundle & Low-Latency Intake Tier
+
+- **Context**: Against remote PostgreSQL (2.2s cold TLS connect, 245ms RTT) and Gemini thinking defaults (~2.85s+), opening cases and answering follow-up questions incurred cumulative multi-second delays across per-SSE Postgres connections, duplicate detail queries (~26 queries per load), serial row inserts, 2s `pg-boss` polling, and `strong` model thinking overhead on simple intake triage.
+- **Decision**:
+  - Maintain one shared persistent `LISTEN case_updates` connection per API process (`warmCaseUpdatesListener` + subscriber map in `case-events.repository.ts`), tune `pg.Pool` (`max: 6`, `keepAlive: true`) with startup warmup (`PgBoss max: 3`, checkpointer `max: 4`) to avoid Supabase TLS connection exhaustion, and consolidate `GET /cases/:id` + `buildCaseFile` into a single Postgres JSON-aggregation query (`querySingleRoundtripBundle`).
+  - Batch `case_facts` and `open_questions` inserts in `recordIntakeTurn` and resolve prior open questions to `'answered'` once sufficiency is reached.
+  - Route `runIntakeNode` to `tier: 'small'` with minimal Gemini thinking config, skip redundant post-intake `buildCaseFile` when `!isSufficient`, parallelize `classify` duplicate/knowledge reads, set `pg-boss` `pollingIntervalSeconds: 0.4` with per-case-serialized batch concurrency, and add optimistic requester replies plus immediate SSE catch-up invalidation.
+- **Rejected Options**:
+  - *In-memory cache-only bypass or polling every 250ms in browser*: weakens cross-process worker consistency or adds steady Postgres load compared to persistent `LISTEN/NOTIFY`.
+  - *Running agent graph synchronously inside Express HTTP handlers*: violates process separation (`apps/api` vs `apps/worker`) and LangGraph checkpoint durability.

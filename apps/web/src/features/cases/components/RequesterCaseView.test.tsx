@@ -69,6 +69,14 @@ describe('Phase 8 Role-Specific Case UX', () => {
           user: { id: '22222222-2222-4222-8222-222222222222', email: 'requester@resolveai.local', name: 'Riley Requester', role: 'requester', isActive: true, createdAt: '2026-12-13T07:00:00.000Z' },
         }), { status: 200, headers: { 'Content-Type': 'application/json' } });
       }
+      if (url.endsWith(`/api/v1/cases/${caseId}/messages`)) {
+        return new Promise((resolve) =>
+          setTimeout(
+            () => resolve(new Response(JSON.stringify({ message: { id: '99999999-9999-4999-8999-000000000001' } }), { status: 201, headers: { 'Content-Type': 'application/json' } })),
+            30,
+          ),
+        );
+      }
       return new Response(JSON.stringify(buildCasePayload(caseId, 'triage')), { status: 200, headers: { 'Content-Type': 'application/json' } });
     });
 
@@ -81,6 +89,11 @@ describe('Phase 8 Role-Specific Case UX', () => {
     expect(screen.queryByText('Classification')).not.toBeInTheDocument();
     expect(screen.queryByText('Tool-Call Gateway Log')).not.toBeInTheDocument();
     expect(screen.queryByText('Code Fault Diagnosis & Proposed Solution')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send Reply' }));
+    await waitFor(() =>
+      expect(screen.getByText('ResolveAI is analyzing your update and preparing the next response...')).toBeInTheDocument(),
+    );
   });
 
   it('shows engineer fault diagnosis, file path, proposed code editor, and submits tiny edits', async () => {

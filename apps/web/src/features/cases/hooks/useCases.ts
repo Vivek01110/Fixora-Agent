@@ -50,7 +50,7 @@ export function useCaseDetail(
     queryFn: () => fetchCaseDetail(caseId),
     enabled: caseId.length > 0,
     refetchInterval:
-      typeof EventSource !== 'undefined' && pollFallback ? 5000 : false,
+      typeof EventSource !== 'undefined' && pollFallback ? 1500 : false,
   });
 }
 
@@ -83,11 +83,41 @@ export function usePostCaseMessage(
   caseId: string,
 ): UseMutationResult<{ id: string }, Error, PostCaseMessageRequest> {
   const queryClient = useQueryClient();
+  const detailKey = caseDetailQueryKey(caseId);
 
   return useMutation({
     mutationFn: (input) => postCaseMessage(caseId, input),
+    onMutate: async (input) => {
+      await queryClient.cancelQueries({ queryKey: detailKey });
+      const previous = queryClient.getQueryData<CaseDetailResponse>(detailKey);
+      if (previous) {
+        const optimisticId =
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : `optimistic-${Date.now()}`;
+        queryClient.setQueryData<CaseDetailResponse>(detailKey, {
+          ...previous,
+          messages: [
+            ...previous.messages,
+            {
+              id: optimisticId,
+              senderRole: 'requester',
+              content: input.content,
+              suggestedReplies: [],
+              createdAt: new Date().toISOString(),
+            },
+          ],
+        });
+      }
+      return { previous };
+    },
+    onError: (_err, _vars, context) => {
+      if (context && typeof context === 'object' && 'previous' in context && context.previous) {
+        queryClient.setQueryData(detailKey, context.previous);
+      }
+    },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: caseDetailQueryKey(caseId) });
+      void queryClient.invalidateQueries({ queryKey: detailKey });
     },
   });
 }
