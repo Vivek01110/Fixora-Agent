@@ -12,9 +12,14 @@ import { requestLoggerMiddleware } from './middleware/request-logger.js';
 import { createAuthController } from './modules/auth/auth.controller.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { AuthService, type AuthAuditWriter, type AuthUsersStore } from './modules/auth/auth.service.js';
-import { createCasesController } from './modules/cases/cases.controller.js';
+import { createCasesController, type SubscribeCaseUpdatesFn } from './modules/cases/cases.controller.js';
 import { createCasesRouter } from './modules/cases/cases.routes.js';
-import { CasesService, type CasesStore } from './modules/cases/cases.service.js';
+import {
+  CasesService,
+  type CaseAgentArtifactsStore,
+  type CasesStore,
+  type EnqueueCaseAgentFn,
+} from './modules/cases/cases.service.js';
 import { createHealthController } from './modules/health/health.controller.js';
 import { createHealthRouter } from './modules/health/health.routes.js';
 import { HealthService, type CheckDatabaseHealthFn } from './modules/health/health.service.js';
@@ -26,6 +31,9 @@ export interface CreateAppOptions {
   usersStore?: AuthUsersStore;
   auditWriter?: AuthAuditWriter;
   casesStore?: CasesStore;
+  caseArtifactsStore?: CaseAgentArtifactsStore;
+  enqueueCaseAgent?: EnqueueCaseAgentFn;
+  subscribeCaseUpdates?: SubscribeCaseUpdatesFn;
   extraApiRoutes?: Router;
 }
 
@@ -34,7 +42,17 @@ export interface CreateAppOptions {
  * structured logging, rate limiting, cookie auth, RBAC routes, and centralized error handling.
  */
 export function createApp(options: CreateAppOptions): Express {
-  const { env, checkDatabaseHealth, usersStore, auditWriter, casesStore, extraApiRoutes } = options;
+  const {
+    env,
+    checkDatabaseHealth,
+    usersStore,
+    auditWriter,
+    casesStore,
+    caseArtifactsStore,
+    enqueueCaseAgent,
+    subscribeCaseUpdates,
+    extraApiRoutes,
+  } = options;
   const logger = options.logger ?? createLogger('api', env.LOG_LEVEL);
 
   const app = express();
@@ -76,8 +94,8 @@ export function createApp(options: CreateAppOptions): Express {
   }
 
   if (casesStore) {
-    const casesService = new CasesService(casesStore);
-    const casesController = createCasesController(casesService);
+    const casesService = new CasesService(casesStore, caseArtifactsStore, enqueueCaseAgent);
+    const casesController = createCasesController(casesService, subscribeCaseUpdates);
     v1Router.use(createCasesRouter(casesController, authenticate));
   }
 

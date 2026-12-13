@@ -1,15 +1,21 @@
 import { z } from 'zod';
 
 export {
+  addCaseEvidenceSchema,
   caseDetailResponseSchema,
   caseListResponseSchema,
   caseSummarySchema,
   createCaseRequestSchema,
+  overrideClassificationSchema,
+  postCaseMessageSchema,
   transitionCaseRequestSchema,
+  type AddCaseEvidenceRequest,
   type CaseDetailResponse,
   type CaseListResponse,
   type CaseSummary,
   type CreateCaseRequest,
+  type OverrideClassificationRequest,
+  type PostCaseMessageRequest,
   type TransitionCaseRequest,
 } from '@resolveai/shared';
 

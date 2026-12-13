@@ -11,6 +11,14 @@ export function createCasesRouter(
   router.get('/cases', requirePermission('cases:read_own'), controller.list);
   router.post('/cases', requirePermission('cases:create'), controller.create);
   router.get('/cases/:id', requirePermission('cases:read_own'), controller.getById);
+  router.get('/cases/:id/events', requirePermission('cases:read_own'), controller.streamEvents);
+  router.post('/cases/:id/messages', requirePermission('cases:read_own'), controller.postMessage);
+  router.post('/cases/:id/evidence', requirePermission('cases:transition'), controller.addEvidence);
+  router.post(
+    '/cases/:id/classification/override',
+    requirePermission('cases:transition'),
+    controller.overrideClassification,
+  );
   router.post('/cases/:id/transitions', requirePermission('cases:transition'), controller.transition);
   return router;
 }

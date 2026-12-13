@@ -1,22 +1,45 @@
+import PgBoss from 'pg-boss';
 import {
+  AgentArtifactsRepository,
   AuditEventsRepository,
+  CaseFileRepository,
   CasesRepository,
   checkDatabaseHealth,
   createDatabaseConnection,
+  subscribeCaseUpdates,
   UsersRepository,
 } from '@resolveai/db';
-import { createLogger } from '@resolveai/shared';
+import { createLogger, WORKER_QUEUES } from '@resolveai/shared';
 import { createApp } from './app.js';
 import { loadApiEnv } from './config/env.js';
+import type { CaseAgentArtifactsStore } from './modules/cases/cases.service.js';
 
 async function startServer(): Promise<void> {
   const env = loadApiEnv();
   const logger = createLogger('api', env.LOG_LEVEL);
   const dbConnection = createDatabaseConnection(env.DATABASE_URL);
 
+  const boss = new PgBoss(env.DATABASE_URL);
+  boss.on('error', (error) => {
+    logger.error({ err: error }, 'api_pg_boss_error');
+  });
+  await boss.start();
+  await boss.createQueue(WORKER_QUEUES.RUN_CASE_AGENT);
+
   const usersStore = new UsersRepository(dbConnection.db);
   const auditWriter = new AuditEventsRepository(dbConnection.db);
   const casesStore = new CasesRepository(dbConnection.db);
+  const caseFileRepo = new CaseFileRepository(dbConnection.db);
+  const artifactsRepo = new AgentArtifactsRepository(dbConnection.db);
+
+  const caseArtifactsStore: CaseAgentArtifactsStore = {
+    buildCaseFile: (caseId) => caseFileRepo.buildCaseFile(caseId),
+    listAllMessages: (caseId) => caseFileRepo.listAllMessages(caseId),
+    listClassifications: (caseId) => caseFileRepo.listClassifications(caseId),
+    appendMessage: (input) => artifactsRepo.appendMessage(input),
+    addEvidence: (input) => artifactsRepo.addEvidence(input),
+    recordClassification: (input) => artifactsRepo.recordClassification(input),
+  };
 
   const app = createApp({
     env,
@@ -25,6 +48,12 @@ async function startServer(): Promise<void> {
     usersStore,
     auditWriter,
     casesStore,
+    caseArtifactsStore,
+    enqueueCaseAgent: async (payload) => {
+      await boss.send(WORKER_QUEUES.RUN_CASE_AGENT, payload);
+    },
+    subscribeCaseUpdates: (caseId, onUpdate) =>
+      subscribeCaseUpdates(env.DATABASE_URL, caseId, onUpdate),
   });
 
   const server = app.listen(env.API_PORT, () => {
@@ -37,6 +66,7 @@ async function startServer(): Promise<void> {
       if (closeErr) {
         logger.error({ err: closeErr }, 'api_server_close_error');
       }
+      await boss.stop();
       await dbConnection.close();
       logger.info('api_server_stopped');
       process.exit(closeErr ? 1 : 0);

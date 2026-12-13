@@ -1,0 +1,97 @@
+import {
+  buildCaseAgentGraph,
+  invokeCaseAgentThread,
+  type AgentPersistenceAdapter,
+  type CaseAgentGraphState,
+} from '@resolveai/agent';
+import {
+  AgentArtifactsRepository,
+  CaseFileRepository,
+  CasesRepository,
+  notifyCaseUpdated,
+  type DatabaseClient,
+} from '@resolveai/db';
+import {
+  runCaseAgentPayloadSchema,
+  WORKER_QUEUES,
+  type StructuredLogger,
+} from '@resolveai/shared';
+import type { BossJob } from './ping-worker.job.js';
+
+export interface AgentBossLike {
+  createQueue: (name: string) => Promise<void>;
+  work: (name: string, handler: (jobs: BossJob<unknown>[]) => Promise<void>) => Promise<string>;
+}
+
+/**
+ * Builds the Postgres-backed persistence adapter used by LangGraph nodes inside the worker.
+ */
+export function createDbAgentPersistence(db: DatabaseClient): AgentPersistenceAdapter {
+  const caseFileRepo = new CaseFileRepository(db);
+  const artifactsRepo = new AgentArtifactsRepository(db);
+  const casesRepo = new CasesRepository(db);
+
+  return {
+    buildCaseFile: (caseId, recentLimit) => caseFileRepo.buildCaseFile(caseId, recentLimit),
+    recordIntakeTurn: (input) => artifactsRepo.recordIntakeTurn(input),
+    recordClassification: (input) =>
+      artifactsRepo.recordClassification({
+        ...input,
+        actorId: null,
+      }),
+    transitionCaseState: async (input) => {
+      const existing = await casesRepo.findById(input.caseId);
+      if (!existing) {
+        return;
+      }
+      await casesRepo.transitionWithAudit({
+        caseId: input.caseId,
+        toState: input.toState,
+        actorId: existing.requesterId,
+        actorRole: 'admin',
+        reason: input.reason,
+        requestId: input.requestId,
+      });
+      await notifyCaseUpdated(db, input.caseId);
+    },
+  };
+}
+
+export async function handleRunCaseAgentJob(
+  job: BossJob<unknown>,
+  graph: ReturnType<typeof buildCaseAgentGraph>,
+  logger: StructuredLogger,
+): Promise<CaseAgentGraphState> {
+  const payload = runCaseAgentPayloadSchema.parse(job.data);
+  const log = logger.child({ case_id: payload.caseId, job_id: job.id });
+
+  log.info({ trigger: payload.trigger }, 'run_case_agent_started');
+  const finalState = await invokeCaseAgentThread(graph, {
+    caseId: payload.caseId,
+    trigger: payload.trigger,
+    requestId: payload.requestId ?? null,
+  });
+  log.info(
+    {
+      classification: finalState.classificationOutput?.label ?? null,
+      sufficient: finalState.intakeOutput?.isSufficient ?? null,
+    },
+    'run_case_agent_completed',
+  );
+
+  return finalState;
+}
+
+export async function registerRunCaseAgentJob(
+  boss: AgentBossLike,
+  graph: ReturnType<typeof buildCaseAgentGraph>,
+  logger: StructuredLogger,
+): Promise<void> {
+  await boss.createQueue(WORKER_QUEUES.RUN_CASE_AGENT);
+
+  await boss.work(WORKER_QUEUES.RUN_CASE_AGENT, async (jobs) => {
+    for (const job of jobs) {
+      await handleRunCaseAgentJob(job, graph, logger);
+    }
+  });
+}

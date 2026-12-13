@@ -12,6 +12,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@resolveai/agent": "workspace:*",
+    "@resolveai/db": "workspace:*",
     "@resolveai/shared": "workspace:*",
     "pg-boss": "^10.1.5"
   },
