@@ -58,3 +58,12 @@ This log records technical choices, trade-offs, and rejected alternatives across
 - **Decision**: Omit update/delete methods from `AuditEventsRepository` AND enforce `BEFORE UPDATE OR DELETE` PostgreSQL triggers (`prevent_append_only_mutation()`) on `audit_events` and `decisions` in migration `0001_phase1_core_schema.sql`.
 - **Rejected Options**:
   - *Application-only convention*: would still allow accidental Drizzle updates or direct SQL mutations.
+
+---
+
+## ADR-008: Separate `resolveai-sandbox` Repo & Isolated Hidden Acceptance Tests (Phase 2)
+
+- **Context**: Evaluating autonomous bug investigation and PRD generation requires a realistic target system with planted issues, business rules, and logs without leaking acceptance criteria into the target repo.
+- **Decision**: Create `resolveai-sandbox` as a sibling Git repository with its own Postgres schema, seed/reset scripts, non-spoiler baseline tests, and `sandbox_reader` read-only role, while storing hidden acceptance tests strictly inside `Fixora-Agent/evals/hidden-tests/`.
+- **Rejected Options**:
+  - *Embedding sandbox tests for planted bugs inside `resolveai-sandbox`*: would allow an investigation agent reading the target repository to copy or overfit to the hidden assertions.
