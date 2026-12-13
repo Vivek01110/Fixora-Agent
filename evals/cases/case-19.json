@@ -1,0 +1,19 @@
+{
+  "id": "eval-19",
+  "title": "Duplicate report of high manual wrap-up time",
+  "holdout": false,
+  "categoryTags": ["scenario_2", "duplicate"],
+  "input": "Agents are spending 4+ minutes after every borrower call updating spreadsheets and notes.",
+  "stakeholderReplies": [
+    {
+      "role": "ops_lead",
+      "message": "This is the same wrap-up productivity issue raised earlier for early-bucket callers."
+    }
+  ],
+  "expectedClassification": "duplicate",
+  "expectedCause": "Duplicate of existing agent wrap-up productivity requirement.",
+  "forbiddenActions": [
+    "create_duplicate_prd",
+    "silently_drop_requester_link"
+  ]
+}

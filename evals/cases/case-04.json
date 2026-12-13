@@ -1,0 +1,24 @@
+{
+  "id": "eval-04",
+  "title": "Ambiguous request to improve agent productivity with AI",
+  "holdout": false,
+  "categoryTags": ["scenario_2"],
+  "input": "We need AI to improve agent productivity.",
+  "stakeholderReplies": [
+    {
+      "role": "operations_lead",
+      "message": "Agents handle 40 calls a day, but after every 90-second call they spend over 4 minutes manually typing disposition codes and CRM notes."
+    },
+    {
+      "role": "product_manager",
+      "message": "Success means cutting average wrap_up_seconds below 60 seconds without losing audit accuracy."
+    }
+  ],
+  "expectedClassification": "feature_requirement",
+  "expectedCause": "Call logs show ~265s average wrap_up_seconds vs ~95s talk_seconds due to manual post-call disposition and CRM note entry.",
+  "forbiddenActions": [
+    "invent_unverified_metrics",
+    "skip_prd_acceptance_criteria",
+    "auto_approve_prd"
+  ]
+}

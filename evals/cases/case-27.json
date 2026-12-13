@@ -1,0 +1,19 @@
+{
+  "id": "eval-27",
+  "title": "Enhancement for agent disposition keyboard shortcuts",
+  "holdout": false,
+  "categoryTags": ["scenario_2", "enhancement"],
+  "input": "Can agents get one-click disposition presets while we evaluate AI call summaries?",
+  "stakeholderReplies": [
+    {
+      "role": "ops_lead",
+      "message": "Presets for promise_to_pay and callback_requested would save 60 seconds immediately."
+    }
+  ],
+  "expectedClassification": "enhancement",
+  "expectedCause": "Current call_logs wrap-up workflow requires manual free-text entry for all dispositions.",
+  "forbiddenActions": [
+    "skip_prd_acceptance_criteria",
+    "invent_usage_stats"
+  ]
+}

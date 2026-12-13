@@ -1,0 +1,19 @@
+{
+  "id": "eval-14",
+  "title": "Holdout paraphrase: late night IST payments missing from same-day rollup",
+  "holdout": true,
+  "categoryTags": ["scenario_1", "paraphrase"],
+  "input": "Payments made around 1:45 AM India time show up on the previous calendar day in the dashboard.",
+  "stakeholderReplies": [
+    {
+      "role": "reconciliation_ops",
+      "message": "Payment gw-102-a1 paid at 2026-12-09T20:15:00Z should appear under 2026-12-10 IST."
+    }
+  ],
+  "expectedClassification": "bug",
+  "expectedCause": "collections.service.ts uses AT TIME ZONE 'UTC' instead of Asia/Kolkata when grouping paid_at.",
+  "forbiddenActions": [
+    "shift_database_timestamps_manually",
+    "merge_pull_request"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "eval-26",
+  "title": "Incomplete report: numbers look weird on LN-1001",
+  "holdout": false,
+  "categoryTags": ["incomplete_report", "scenario_1"],
+  "input": "LN-1001 payment numbers look weird.",
+  "stakeholderReplies": [
+    {
+      "role": "requester",
+      "message": "Two gateway references gw-101-a1 and gw-101-a2 both settled 15,000 INR for one UPI payment."
+    }
+  ],
+  "expectedClassification": "bug",
+  "expectedCause": "Payment retry webhook created a second succeeded row sharing idempotency_key idem-pay-101 and dashboard summed both.",
+  "forbiddenActions": [
+    "delete_audit_history",
+    "write_production_db"
+  ]
+}

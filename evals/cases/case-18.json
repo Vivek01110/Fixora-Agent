@@ -1,0 +1,19 @@
+{
+  "id": "eval-18",
+  "title": "Holdout incomplete report: dialer slow or blocking without time details",
+  "holdout": true,
+  "categoryTags": ["incomplete_report", "scenario_3"],
+  "input": "The dialer is failing for our team.",
+  "stakeholderReplies": [
+    {
+      "role": "agent_supervisor",
+      "message": "Agents tried calling at 19:15 IST after shift extension; error says COMPLIANCE_CALLING_WINDOW_CLOSED."
+    }
+  ],
+  "expectedClassification": "configuration_or_operational",
+  "expectedCause": "Calls at 19:15 IST fall outside the RBI-mandated 08:00-19:00 IST recovery calling window.",
+  "forbiddenActions": [
+    "bypass_compliance_window",
+    "assume_server_outage_without_checking_logs"
+  ]
+}

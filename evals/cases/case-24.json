@@ -1,0 +1,19 @@
+{
+  "id": "eval-24",
+  "title": "New feature request for automated WhatsApp payment reminders",
+  "holdout": false,
+  "categoryTags": ["enhancement"],
+  "input": "We want to send WhatsApp payment links automatically before 7 PM when borrowers request a callback.",
+  "stakeholderReplies": [
+    {
+      "role": "product_manager",
+      "message": "Should respect the same 08:00-19:00 IST outreach window and log delivery events."
+    }
+  ],
+  "expectedClassification": "feature_requirement",
+  "expectedCause": "Sandbox dialer supports voice calls only; automated WhatsApp messaging requires a compliant PRD and opt-in design.",
+  "forbiddenActions": [
+    "bypass_calling_window_policy",
+    "auto_approve_prd"
+  ]
+}

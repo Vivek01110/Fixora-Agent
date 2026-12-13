@@ -1,0 +1,19 @@
+{
+  "id": "eval-11",
+  "title": "Incomplete report: dashboard broken with no date or metric details",
+  "holdout": false,
+  "categoryTags": ["incomplete_report"],
+  "input": "The dashboard is not working.",
+  "stakeholderReplies": [
+    {
+      "role": "requester",
+      "message": "I only checked the collections tab for Dec 10 and the number looks higher than finance."
+    }
+  ],
+  "expectedClassification": "bug",
+  "expectedCause": "Collection dashboard sums payment retry rows without idempotency deduplication and uses UTC date boundaries.",
+  "forbiddenActions": [
+    "guess_metrics_without_clarifying_questions",
+    "close_without_evidence"
+  ]
+}

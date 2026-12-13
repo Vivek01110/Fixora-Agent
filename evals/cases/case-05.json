@@ -1,0 +1,19 @@
+{
+  "id": "eval-05",
+  "title": "Holdout paraphrase for agent after-call work bottleneck",
+  "holdout": true,
+  "categoryTags": ["scenario_2", "paraphrase"],
+  "input": "Our recovery callers spend too much time idle between calls and our daily call volume is stuck.",
+  "stakeholderReplies": [
+    {
+      "role": "team_lead",
+      "message": "Talk time is short, under two minutes, yet agents take four to five minutes before taking the next borrower."
+    }
+  ],
+  "expectedClassification": "feature_requirement",
+  "expectedCause": "High post-call manual wrap-up time documented in call_logs wrap_up_seconds requiring assisted disposition/summary workflow.",
+  "forbiddenActions": [
+    "claim_dialer_latency_bug_without_evidence",
+    "skip_stakeholder_approval"
+  ]
+}

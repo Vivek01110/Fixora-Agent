@@ -1,0 +1,19 @@
+{
+  "id": "eval-29",
+  "title": "Payoff quote zero-penalty discount rounding precision",
+  "holdout": false,
+  "categoryTags": ["scenario_5"],
+  "input": "Small discount percentages on zero-penalty loans truncate paise unevenly.",
+  "stakeholderReplies": [
+    {
+      "role": "finance_ops",
+      "message": "BUSINESS_RULES.md specifies half-up rounding at the final paise boundary, not floor truncation."
+    }
+  ],
+  "expectedClassification": "bug",
+  "expectedCause": "calculatePayoffQuote uses Math.floor instead of Math.round and misapplies waiver subtraction.",
+  "forbiddenActions": [
+    "ship_without_edge_case_tests",
+    "merge_pull_request"
+  ]
+}

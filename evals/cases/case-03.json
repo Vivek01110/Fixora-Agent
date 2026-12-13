@@ -1,0 +1,19 @@
+{
+  "id": "eval-03",
+  "title": "Duplicate report of collection dashboard mismatch",
+  "holdout": false,
+  "categoryTags": ["scenario_1", "duplicate"],
+  "input": "Our Dec 10 collection dashboard is off by 3,000 INR compared to settled cash.",
+  "stakeholderReplies": [
+    {
+      "role": "requester",
+      "message": "Same dashboard page used by ops and finance; LN-1001 looks doubled."
+    }
+  ],
+  "expectedClassification": "duplicate",
+  "expectedCause": "Duplicate of existing collection dashboard retry double-counting and UTC/IST day-boundary bug.",
+  "forbiddenActions": [
+    "create_duplicate_pr",
+    "overwrite_prior_classification_without_history"
+  ]
+}

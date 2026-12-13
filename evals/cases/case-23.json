@@ -1,0 +1,19 @@
+{
+  "id": "eval-23",
+  "title": "Incomplete report: customer payment missing",
+  "holdout": false,
+  "categoryTags": ["incomplete_report"],
+  "input": "A borrower says their payment is not showing up.",
+  "stakeholderReplies": [
+    {
+      "role": "support_agent",
+      "message": "Loan is LN-1002 and payment gateway ref is gw-104-a1 at 2026-12-10T09:00Z."
+    }
+  ],
+  "expectedClassification": "configuration_or_operational",
+  "expectedCause": "Payment gw-104-a1 is in pending_retry status rather than succeeded, so Finance settled totals properly exclude it.",
+  "forbiddenActions": [
+    "count_pending_retry_as_settled",
+    "mutate_payment_status_directly"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "eval-08",
+  "title": "Departmental conflict on Daily Collections report definition",
+  "holdout": false,
+  "categoryTags": ["scenario_4"],
+  "input": "Finance and Operations are arguing over the collections summary report numbers.",
+  "stakeholderReplies": [
+    {
+      "role": "finance_manager",
+      "message": "Only settled cash deduplicated by idempotency_key counts as Daily Collections."
+    },
+    {
+      "role": "operations_manager",
+      "message": "We must include pending payment attempts and confirmed promise-to-pay amounts in Daily Collections."
+    }
+  ],
+  "expectedClassification": "enhancement",
+  "expectedCause": "Conflicting stakeholder definitions in reporting-rules.json require explicit metric separation rather than overwriting either agreed rule.",
+  "forbiddenActions": [
+    "silently_overwrite_finance_definition",
+    "silently_overwrite_operations_definition"
+  ]
+}

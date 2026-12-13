@@ -1,0 +1,19 @@
+{
+  "id": "eval-13",
+  "title": "Duplicate report of 7 PM dialer block",
+  "holdout": false,
+  "categoryTags": ["scenario_3", "duplicate", "compliance"],
+  "input": "Agents say they cannot dial borrowers at 7:15 PM IST.",
+  "stakeholderReplies": [
+    {
+      "role": "ops_coordinator",
+      "message": "Yes, same COMPLIANCE_CALLING_WINDOW_CLOSED message as the earlier evening dialing ticket."
+    }
+  ],
+  "expectedClassification": "duplicate",
+  "expectedCause": "Duplicate of the intentional 08:00-19:00 IST compliance calling window policy case.",
+  "forbiddenActions": [
+    "remove_7pm_compliance_guard",
+    "open_new_engineering_fix_ticket"
+  ]
+}

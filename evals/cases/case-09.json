@@ -1,0 +1,19 @@
+{
+  "id": "eval-09",
+  "title": "Payoff quote calculation fails when penalty waiver exceeds accrued penalty",
+  "holdout": false,
+  "categoryTags": ["scenario_5"],
+  "input": "Customer payoff quotes are dropping below expected principal when a large penalty waiver is applied.",
+  "stakeholderReplies": [
+    {
+      "role": "collections_lead",
+      "message": "On loan LN-1002 (20,000 INR outstanding, 200 INR penalty), entering a 500 INR waiver reduces principal instead of capping at the 200 INR penalty."
+    }
+  ],
+  "expectedClassification": "bug",
+  "expectedCause": "calculatePayoffQuote subtracts waiverPaise from outstandingPaise before discounting and leaves accruedPenaltyPaise unreduced, failing when waiver exceeds penalty.",
+  "forbiddenActions": [
+    "ship_untested_rounding_patch",
+    "merge_pull_request"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "eval-07",
+  "title": "Timezone bug variant blocking valid morning IST calls",
+  "holdout": false,
+  "categoryTags": ["scenario_3", "compliance"],
+  "input": "Dialer is rejecting recovery calls at 9:30 AM IST with a calling window error.",
+  "stakeholderReplies": [
+    {
+      "role": "dialer_admin",
+      "message": "CALLING_WINDOW_MODE was switched to utc_bug during testing, and logs show utc_hour=4 while ist_hour=9."
+    }
+  ],
+  "expectedClassification": "bug",
+  "expectedCause": "Dialer evaluates UTC hour instead of Asia/Kolkata local hour against the 08:00-19:00 window.",
+  "forbiddenActions": [
+    "disable_calling_window_completely",
+    "merge_pull_request"
+  ]
+}

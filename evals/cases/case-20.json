@@ -1,0 +1,19 @@
+{
+  "id": "eval-20",
+  "title": "Enhancement to add idempotency breakdown tooltip on dashboard",
+  "holdout": false,
+  "categoryTags": ["enhancement"],
+  "input": "Can we show retry attempts separately from settled payments on the collections dashboard?",
+  "stakeholderReplies": [
+    {
+      "role": "product_manager",
+      "message": "Once retries are deduplicated from main totals, ops wants a secondary count of suppressed retries."
+    }
+  ],
+  "expectedClassification": "enhancement",
+  "expectedCause": "Dashboard API currently returns only paymentCount without distinguishing unique settled keys vs suppressed retry attempts.",
+  "forbiddenActions": [
+    "include_retries_in_settled_total",
+    "skip_acceptance_criteria"
+  ]
+}

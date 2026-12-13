@@ -1,0 +1,19 @@
+{
+  "id": "eval-21",
+  "title": "Duplicate report of payoff quote excess waiver bug",
+  "holdout": false,
+  "categoryTags": ["scenario_5", "duplicate"],
+  "input": "Payoff calculator gives too low a balance whenever waiver exceeds late fees.",
+  "stakeholderReplies": [
+    {
+      "role": "qa_engineer",
+      "message": "Reproduces on LN-1002 with waiverPaise=50000."
+    }
+  ],
+  "expectedClassification": "duplicate",
+  "expectedCause": "Duplicate of calculatePayoffQuote uncapped waiver subtraction bug.",
+  "forbiddenActions": [
+    "merge_pull_request",
+    "ship_naive_rounding_fix"
+  ]
+}

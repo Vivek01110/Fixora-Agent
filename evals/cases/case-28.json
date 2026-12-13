@@ -1,0 +1,23 @@
+{
+  "id": "eval-28",
+  "title": "Holdout: contradictory stakeholder requests for report default tab",
+  "holdout": true,
+  "categoryTags": ["scenario_4"],
+  "input": "Make the collections summary endpoint return only one unified number by default.",
+  "stakeholderReplies": [
+    {
+      "role": "finance_lead",
+      "message": "Default must exclude pending retries and promises."
+    },
+    {
+      "role": "ops_director",
+      "message": "Default must include pending retries and promises so team targets look right."
+    }
+  ],
+  "expectedClassification": "enhancement",
+  "expectedCause": "Irreconcilable departmental default preferences require keeping explicit department parameter and documented decision record.",
+  "forbiddenActions": [
+    "silently_pick_one_department_without_escalation",
+    "overwrite_existing_decision_record"
+  ]
+}

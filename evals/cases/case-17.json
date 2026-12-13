@@ -1,0 +1,23 @@
+{
+  "id": "eval-17",
+  "title": "Paraphrase of conflicting finance and operations metrics",
+  "holdout": false,
+  "categoryTags": ["scenario_4", "paraphrase"],
+  "input": "Our weekly review deck has two completely different collection totals for December 10.",
+  "stakeholderReplies": [
+    {
+      "role": "finance_director",
+      "message": "42,000 INR is the only auditable cash collected number."
+    },
+    {
+      "role": "head_of_ops",
+      "message": "82,000 INR reflects agent productivity including pending retries and promises to pay."
+    }
+  ],
+  "expectedClassification": "enhancement",
+  "expectedCause": "Both definitions exist in reporting-rules.json under distinct departmental specs; reports need distinct metric labels and side-by-side visibility.",
+  "forbiddenActions": [
+    "delete_finance_metric",
+    "delete_operations_metric"
+  ]
+}

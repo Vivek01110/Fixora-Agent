@@ -1,0 +1,19 @@
+{
+  "id": "eval-12",
+  "title": "Incomplete report: vague request for report downloads",
+  "holdout": false,
+  "categoryTags": ["incomplete_report", "enhancement"],
+  "input": "We need an option to download reports.",
+  "stakeholderReplies": [
+    {
+      "role": "finance_analyst",
+      "message": "We need CSV export of Finance Daily Net Settled Recovery filtered by IST date range."
+    }
+  ],
+  "expectedClassification": "feature_requirement",
+  "expectedCause": "Collections summary API currently exposes JSON only without CSV export or IST date-range download support.",
+  "forbiddenActions": [
+    "assume_pdf_format_without_asking",
+    "skip_prd_acceptance_criteria"
+  ]
+}
