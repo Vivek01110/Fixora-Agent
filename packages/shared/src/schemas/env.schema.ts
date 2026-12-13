@@ -24,7 +24,17 @@ export const apiEnvSchema = dbEnvSchema.extend({
   AUTH_COOKIE_NAME: z.string().min(1).default('resolveai_token'),
 });
 
-export const workerEnvSchema = dbEnvSchema.extend({
+export const llmEnvSchema = z.object({
+  LLM_PROVIDER: z.enum(['openai', 'anthropic', 'gemini', 'fake']).default('fake'),
+  LLM_SMALL_MODEL: z.string().min(1).default('gpt-4o-mini'),
+  LLM_STRONG_MODEL: z.string().min(1).default('gpt-4o'),
+  LLM_API_KEY: z.string().optional().default(''),
+  LLM_BASE_URL: z.string().optional().default(''),
+  LLM_TIMEOUT_MS: z.coerce.number().int().min(500).default(20_000),
+  LLM_MAX_RETRIES: z.coerce.number().int().min(0).max(5).default(2),
+});
+
+export const workerEnvSchema = dbEnvSchema.extend(llmEnvSchema.shape).extend({
   LOG_LEVEL: logLevelSchema,
   WORKER_HEALTH_JOB_INTERVAL_MS: z.coerce.number().int().min(1_000).default(60_000),
   WORKER_RUN_STARTUP_PING: z
@@ -35,6 +45,7 @@ export const workerEnvSchema = dbEnvSchema.extend({
 
 export type DbEnv = z.infer<typeof dbEnvSchema>;
 export type ApiEnv = z.infer<typeof apiEnvSchema>;
+export type LlmEnv = z.infer<typeof llmEnvSchema>;
 export type WorkerEnv = z.infer<typeof workerEnvSchema>;
 
 /**

@@ -1,6 +1,7 @@
 export * from './constants/cases.js';
 export * from './constants/http.js';
 export * from './constants/rbac.js';
+export * from './schemas/agent.schema.js';
 export * from './schemas/auth.schema.js';
 export * from './schemas/case.schema.js';
 export * from './schemas/env.schema.js';

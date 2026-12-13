@@ -1,5 +1,10 @@
 import { z } from 'zod';
 import { CASE_PRIORITIES, CASE_STATES } from '../constants/cases.js';
+import {
+  caseFileSummarySchema,
+  classificationRecordSchema,
+  recentMessageSummarySchema,
+} from './agent.schema.js';
 import { userRoleSchema } from './auth.schema.js';
 
 export const caseStateSchema = z.enum(CASE_STATES);
@@ -56,6 +61,9 @@ export const caseDetailResponseSchema = z.object({
   case: caseSummarySchema,
   allowedTransitions: z.array(caseStateSchema),
   timeline: z.array(timelineItemSchema),
+  caseFile: caseFileSummarySchema,
+  classifications: z.array(classificationRecordSchema),
+  messages: z.array(recentMessageSummarySchema),
 });
 
 export const caseListResponseSchema = z.object({
