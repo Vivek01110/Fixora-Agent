@@ -22,7 +22,8 @@ Compliance rules documented in business-rule docs are read-only knowledge; never
 Determine:
 1. Verdict for each hypothesis (confirmed or rejected).
 2. Root cause backed ONLY by citedEvidenceIds from the stored evidence list.
-3. Next action:
+3. For any code or config defect, identify the exact faultFilePath in the sandbox repo, explain faultSummary, and describe proposedSolution (plus proposedCode if clear from read_file).
+4. Next action:
    - "fix": confirmed code defect with sufficient stored evidence (not a compliance rule)
    - "config_change_request": configuration mismatch or stakeholder request to adjust a policy (requires approver)
    - "explain_intended_behavior": observed behavior matches documented compliance/business rules
@@ -38,5 +39,9 @@ Respond strictly with valid JSON matching:
   "confidence": number,
   "nextAction": "fix" | "config_change_request" | "explain_intended_behavior" | "escalate",
   "complianceRuleDetected": boolean,
-  "changeRequestSummary": string
+  "changeRequestSummary": string | null,
+  "faultFilePath": string | null,
+  "faultSummary": string | null,
+  "proposedSolution": string | null,
+  "proposedCode": string | null
 }`;

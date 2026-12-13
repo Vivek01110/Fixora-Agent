@@ -101,6 +101,11 @@ function buildDefaultHeuristicResponse(input: RawLlmGenerateInput): string {
           'Which specific screen, report, or workflow is affected, and for which date or loan ID?',
           'What behavior did you expect versus what you actually observed?',
         ],
+        suggestedReplies: [
+          'On the Collection Dashboard for 2026-12-10, total settled INR does not match the finance export.',
+          'In Recovery Dialer around 9:30 AM IST, outbound calls are blocked unexpectedly.',
+          'After calls on loan LN-1001, CRM wrap_up notes take too long manually.',
+        ],
         isSufficient: false,
         agentReply:
           'To investigate accurately, please share: (1) Which specific screen, report, or workflow is affected and for which date/ID? (2) What did you expect versus what actually happened?',

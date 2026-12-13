@@ -60,6 +60,11 @@ export function buildFakeInvestigateConclusion(userPrompt: string): string {
       confidence: 0.93,
       nextAction: 'fix',
       complianceRuleDetected: false,
+      faultFilePath: 'src/services/collections.service.ts',
+      faultSummary:
+        'getDashboardCollections sums duplicate payment retry rows without DISTINCT ON (idempotency_key) and filters paid_at AT TIME ZONE UTC instead of Asia/Kolkata.',
+      proposedSolution:
+        'Deduplicate succeeded payments per idempotency_key in getDashboardCollections and group paid_at timestamps using AT TIME ZONE \'Asia/Kolkata\'.',
     });
   }
 

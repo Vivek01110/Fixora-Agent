@@ -80,6 +80,7 @@ export async function runIntakeNode(
     caseId: input.caseId,
     facts: output.extractedFacts,
     newQuestions: novelQuestions,
+    suggestedReplies: output.suggestedReplies,
     agentReply: output.agentReply,
     requestId: input.requestId,
   });

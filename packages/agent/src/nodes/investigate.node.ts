@@ -179,6 +179,19 @@ export async function runInvestigateNode(
     requestId: input.requestId,
   });
 
+  if (safeConclusion.faultFilePath || safeConclusion.proposedSolution) {
+    await runtime.persistence.saveProposal?.({
+      caseId: input.caseId,
+      faultFilePath: safeConclusion.faultFilePath ?? null,
+      faultSummary: safeConclusion.faultSummary ?? safeConclusion.rootCause,
+      proposedSolution: safeConclusion.proposedSolution ?? safeConclusion.rootCause,
+      proposedCode: safeConclusion.proposedCode ?? null,
+      status: 'proposed',
+      actorRole: 'agent',
+      requestId: input.requestId,
+    });
+  }
+
   const targetState = mapNextActionToState(input.caseFile.state, safeConclusion.nextAction);
   if (targetState) {
     await runtime.persistence.transitionCaseState({

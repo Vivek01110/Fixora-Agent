@@ -17,6 +17,7 @@ import {
   NotificationsRepository,
   notifyCaseUpdated,
   PrdRepository,
+  ProposalsRepository,
   TicketsRepository,
   type DatabaseClient,
 } from '@resolveai/db';
@@ -48,6 +49,7 @@ export function createDbAgentPersistence(db: DatabaseClient): AgentPersistenceAd
   const knowledgeRepo = new KnowledgeRepository(db);
   const followUpsRepo = new FollowUpsRepository(db);
   const notificationsRepo = new NotificationsRepository(db);
+  const proposalsRepo = new ProposalsRepository(db);
 
   return {
     buildCaseFile: (caseId, recentLimit) => caseFileRepo.buildCaseFile(caseId, recentLimit),
@@ -88,6 +90,7 @@ export function createDbAgentPersistence(db: DatabaseClient): AgentPersistenceAd
     sendNotification: async (input) => {
       await notificationsRepo.createIfAbsent(input);
     },
+    saveProposal: (input) => proposalsRepo.saveProposal(input),
     appendAgentMessage: (input) =>
       artifactsRepo.appendMessage({
         caseId: input.caseId,

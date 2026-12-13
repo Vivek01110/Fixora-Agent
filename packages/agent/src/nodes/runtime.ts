@@ -1,5 +1,6 @@
 import type {
   ApprovalRecord,
+  BugProposalRecord,
   CaseClassification,
   CaseFileSummary,
   CaseState,
@@ -36,6 +37,7 @@ export interface AgentPersistenceAdapter {
     caseId: string;
     facts: IntakeModelOutput['extractedFacts'];
     newQuestions: string[];
+    suggestedReplies?: string[];
     agentReply: string;
     requestId?: string | null;
   }) => Promise<void>;
@@ -154,6 +156,23 @@ export interface AgentPersistenceAdapter {
     body: string;
     idempotencyKey: string;
   }) => Promise<void>;
+  saveProposal?: (input: {
+    caseId: string;
+    faultFilePath?: string | null;
+    faultSummary: string;
+    proposedSolution: string;
+    proposedCode?: string | null;
+    unifiedDiff?: string | null;
+    riskAssessment?: string | null;
+    testOutput?: string | null;
+    testsPassed?: boolean;
+    status?: BugProposalRecord['status'];
+    prNumber?: number | null;
+    prUrl?: string | null;
+    actorId?: string | null;
+    actorRole?: 'agent' | 'engineer' | 'product_manager' | 'admin';
+    requestId?: string | null;
+  }) => Promise<BugProposalRecord>;
 }
 
 export interface CaseAgentRuntime {

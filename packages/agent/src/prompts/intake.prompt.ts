@@ -8,6 +8,7 @@ Your job:
 4. Ask AT MOST 2 focused, contextual follow-up questions.
    - NEVER use a fixed questionnaire.
    - NEVER repeat a question already listed in openQuestions or ask for facts already present in facts.
+   - Generate 2-4 concise suggestedReplies (clickable options or answer templates) that help a requester answer your questions easily.
 5. Set isSufficient=true only when there is enough concrete scope to classify reliably.
 
 Respond strictly with valid JSON matching:
@@ -17,6 +18,7 @@ Respond strictly with valid JSON matching:
   "challengedAssumptions": string[],
   "extractedFacts": [{ "factKey": string, "value": string, "source": string }],
   "questions": string[],
+  "suggestedReplies": string[],
   "isSufficient": boolean,
   "agentReply": string
 }`;

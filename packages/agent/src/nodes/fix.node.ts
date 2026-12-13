@@ -164,6 +164,23 @@ export async function runFixNode(
           });
         }
 
+        await runtime.persistence.saveProposal?.({
+          caseId: input.caseId,
+          faultFilePath: targetFile,
+          faultSummary: input.investigation?.faultSummary ?? input.investigation?.rootCause ?? input.caseFile.description,
+          proposedSolution: input.investigation?.proposedSolution ?? `Applied minimal verified patch to ${targetFile}`,
+          proposedCode: updatedContent,
+          unifiedDiff: diff,
+          riskAssessment,
+          testOutput: testRun.output,
+          testsPassed: true,
+          status: prNumber ? 'pr_opened' : 'verified',
+          prNumber: prNumber ?? null,
+          prUrl: prUrl ?? null,
+          actorRole: 'agent',
+          requestId: input.requestId,
+        });
+
         await runtime.persistence.appendAgentMessage?.({
           caseId: input.caseId,
           content: prUrl
