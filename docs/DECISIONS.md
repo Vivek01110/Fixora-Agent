@@ -97,3 +97,13 @@ This log records technical choices, trade-offs, and rejected alternatives across
 - **Rejected Options**:
   - *Running tests in the main workspace or passing host `.env`*: risks secret leakage and dirty workspace cross-talk.
   - *Allowing unlimited retries or test edits*: risks masking real defects or spinning budgets endlessly.
+
+---
+
+## ADR-012: LangGraph `interrupt()` Approval Pause & Conflict-Blocked Ticket Generation (Phase 6)
+
+- **Context**: Product requirements require structured discovery (including non-AI alternatives and strict `'unknown'` discipline for unmeasured metrics), preservation of contradictory stakeholder positions without silently overwriting either, and human approval before engineering tickets exist.
+- **Decision**: Model stakeholder contradictions in `case_conflicts`, block `ApprovalsRepository.decideApproval('approve')` and `TicketsRepository.createApprovedEngineeringTickets` with `ConflictError` while any conflict is open, and use LangGraph's `interrupt()` inside `await_prd_approval` (resumed via `Command({ resume })` from the worker) so no engineering ticket is created without an explicit `approved` approval record.
+- **Rejected Options**:
+  - *Polling or overwriting conflicting requirements*: violates Assignment Scenario 4 and Agent Rule #4.
+  - *Generating engineering tickets eagerly in draft state*: risks unauthorized work entering engineering queues prior to stakeholder sign-off.
