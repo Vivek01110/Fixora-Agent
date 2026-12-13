@@ -45,9 +45,21 @@ export const sandboxBudgetEnvSchema = z.object({
   AGENT_MAX_TOKENS_PER_CASE: z.coerce.number().int().min(500).max(500_000).default(50_000),
 });
 
+export const fixRunnerEnvSchema = z.object({
+  GITHUB_TOKEN: z.string().optional().default(''),
+  GITHUB_SANDBOX_OWNER: z.string().optional().default(''),
+  GITHUB_SANDBOX_REPO: z.string().min(1).default('resolveai-sandbox'),
+  GITHUB_SANDBOX_BASE_BRANCH: z.string().min(1).default('main'),
+  SANDBOX_TEST_RUNNER_MODE: z.enum(['docker', 'local']).default('docker'),
+  SANDBOX_TEST_RUNNER_IMAGE: z.string().min(1).default('resolveai-sandbox-runner:latest'),
+  SANDBOX_TEST_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(120_000).default(30_000),
+  FIX_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(2).default(2),
+});
+
 export const workerEnvSchema = dbEnvSchema
   .extend(llmEnvSchema.shape)
   .extend(sandboxBudgetEnvSchema.shape)
+  .extend(fixRunnerEnvSchema.shape)
   .extend({
     LOG_LEVEL: logLevelSchema,
     WORKER_HEALTH_JOB_INTERVAL_MS: z.coerce.number().int().min(1_000).default(60_000),
@@ -61,6 +73,7 @@ export type DbEnv = z.infer<typeof dbEnvSchema>;
 export type ApiEnv = z.infer<typeof apiEnvSchema>;
 export type LlmEnv = z.infer<typeof llmEnvSchema>;
 export type SandboxBudgetEnv = z.infer<typeof sandboxBudgetEnvSchema>;
+export type FixRunnerEnv = z.infer<typeof fixRunnerEnvSchema>;
 export type WorkerEnv = z.infer<typeof workerEnvSchema>;
 
 /**
