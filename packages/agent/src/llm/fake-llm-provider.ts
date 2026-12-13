@@ -1,4 +1,8 @@
 import type { RawLlmGenerateInput, RawLlmGenerateOutput, RawLlmTransport } from './types.js';
+import {
+  buildFakeInvestigateConclusion,
+  buildFakeInvestigatePlan,
+} from './fake-investigate-heuristics.js';
 
 export type FakeLlmHandler = (input: RawLlmGenerateInput) => Promise<string> | string;
 
@@ -49,6 +53,13 @@ function extractEvidenceIds(prompt: string): string[] {
 }
 
 function buildDefaultHeuristicResponse(input: RawLlmGenerateInput): string {
+  if (input.systemPrompt.includes('INVESTIGATE_PLANNER')) {
+    return buildFakeInvestigatePlan(input.userPrompt);
+  }
+  if (input.systemPrompt.includes('INVESTIGATE_CONCLUDER')) {
+    return buildFakeInvestigateConclusion(input.userPrompt);
+  }
+
   const lower = input.userPrompt.toLowerCase();
 
   if (input.systemPrompt.includes('INTAKE_ANALYST')) {

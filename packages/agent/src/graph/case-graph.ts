@@ -11,12 +11,14 @@ import type {
   CaseFileSummary,
   ClassificationModelOutput,
   IntakeModelOutput,
+  InvestigationConclusionModelOutput,
 } from '@resolveai/shared';
 import { runClassifyNode } from '../nodes/classify.node.js';
 import { runIntakeNode } from '../nodes/intake.node.js';
+import { runInvestigateNode } from '../nodes/investigate.node.js';
 import type { CaseAgentRuntime } from '../nodes/runtime.js';
 
-export type CaseAgentTrigger = 'created' | 'message' | 'evidence' | 'resume';
+export type CaseAgentTrigger = 'created' | 'message' | 'evidence' | 'investigate' | 'resume';
 
 export const CaseAgentAnnotation = Annotation.Root({
   caseId: Annotation<string>(),
@@ -38,6 +40,10 @@ export const CaseAgentAnnotation = Annotation.Root({
     default: () => null,
   }),
   classificationOutput: Annotation<ClassificationModelOutput | null>({
+    reducer: (_prev, next) => next,
+    default: () => null,
+  }),
+  investigationOutput: Annotation<InvestigationConclusionModelOutput | null>({
     reducer: (_prev, next) => next,
     default: () => null,
   }),
@@ -95,14 +101,33 @@ export function buildCaseAgentGraph(
         classificationOutput,
       };
     })
+    .addNode('investigate', async (state) => {
+      const refreshedCaseFile = await runtime.persistence.buildCaseFile(state.caseId);
+      const investigationOutput = await runInvestigateNode(runtime, {
+        caseId: state.caseId,
+        caseFile: refreshedCaseFile,
+        requestId: state.requestId,
+      });
+      return {
+        caseFile: await runtime.persistence.buildCaseFile(state.caseId),
+        investigationOutput,
+      };
+    })
     .addEdge(START, 'build_case_file')
-    .addConditionalEdges('build_case_file', (state) =>
-      state.trigger === 'evidence' ? 'classify' : 'intake',
-    )
+    .addConditionalEdges('build_case_file', (state) => {
+      if (state.trigger === 'investigate') return 'investigate';
+      if (state.trigger === 'evidence') return 'classify';
+      return 'intake';
+    })
     .addConditionalEdges('intake', (state) =>
       state.intakeOutput?.isSufficient ? 'classify' : END,
     )
-    .addEdge('classify', END);
+    .addConditionalEdges('classify', (state) => {
+      if (!runtime.gateway) return END;
+      const label = state.classificationOutput?.label;
+      return label === 'bug' || label === 'config_or_operational' ? 'investigate' : END;
+    })
+    .addEdge('investigate', END);
 
   return workflow.compile({ checkpointer });
 }
