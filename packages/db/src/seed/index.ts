@@ -114,7 +114,7 @@ export async function runSeed(): Promise<void> {
   }
 }
 
-const isEntrypoint = process.argv[1]?.endsWith('seed/index.ts') || process.argv[1]?.endsWith('seed/index.js');
+const isEntrypoint = /seed[\\/]index\.(ts|js)$/.test(process.argv[1] ?? '');
 if (isEntrypoint) {
   runSeed().catch((error: unknown) => {
     console.error('Seed failed:', error);

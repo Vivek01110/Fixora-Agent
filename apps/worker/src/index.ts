@@ -62,7 +62,10 @@ async function startWorker(): Promise<void> {
     checkpointer,
   );
 
-  const boss = new PgBoss(env.DATABASE_URL);
+  const boss = new PgBoss({
+    connectionString: env.DATABASE_URL,
+    ssl: env.DATABASE_URL.includes('supabase.') ? { rejectUnauthorized: false } : undefined,
+  });
   boss.on('error', (error) => {
     logger.error({ err: error }, 'pg_boss_error');
   });

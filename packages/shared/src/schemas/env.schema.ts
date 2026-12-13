@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { z } from 'zod';
 
 const nodeEnvSchema = z.enum(['development', 'test', 'production']).default('development');
@@ -76,6 +78,17 @@ export type SandboxBudgetEnv = z.infer<typeof sandboxBudgetEnvSchema>;
 export type FixRunnerEnv = z.infer<typeof fixRunnerEnvSchema>;
 export type WorkerEnv = z.infer<typeof workerEnvSchema>;
 
+export function loadRootEnvIfNeeded(): void {
+  if (process.env.DATABASE_URL) return;
+  for (const rel of ['.env', '../.env', '../../.env']) {
+    const candidate = path.resolve(process.cwd(), rel);
+    if (fs.existsSync(candidate)) {
+      process.loadEnvFile(candidate);
+      return;
+    }
+  }
+}
+
 /**
  * Validates process environment variables with the given Zod schema and raises
  * a concise configuration error listing invalid fields.
@@ -84,6 +97,9 @@ export function parseEnv<TSchema extends z.ZodTypeAny>(
   schema: TSchema,
   rawEnv: Record<string, string | undefined> = process.env,
 ): z.infer<TSchema> {
+  if (rawEnv === process.env) {
+    loadRootEnvIfNeeded();
+  }
   const parsed = schema.safeParse(rawEnv);
   if (!parsed.success) {
     const details = parsed.error.issues

@@ -8,6 +8,7 @@ import {
   type BaseCheckpointSaver,
 } from '@langchain/langgraph';
 import { PostgresSaver } from '@langchain/langgraph-checkpoint-postgres';
+import pg from 'pg';
 import { runClassifyNode } from '../nodes/classify.node.js';
 import { runFixNode } from '../nodes/fix.node.js';
 import { runIntakeNode } from '../nodes/intake.node.js';
@@ -26,7 +27,11 @@ import {
 export * from './case-graph-state.js';
 
 export async function createPostgresCheckpointer(databaseUrl: string): Promise<PostgresSaver> {
-  const checkpointer = PostgresSaver.fromConnString(databaseUrl);
+  const pool = new pg.Pool({
+    connectionString: databaseUrl,
+    ssl: databaseUrl.includes('supabase.') ? { rejectUnauthorized: false } : undefined,
+  });
+  const checkpointer = new PostgresSaver(pool);
   await checkpointer.setup();
   return checkpointer;
 }

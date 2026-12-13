@@ -14,7 +14,12 @@ export interface DatabaseConnection {
  * Creates a PostgreSQL connection pool and Drizzle ORM client.
  */
 export function createDatabaseConnection(connectionString: string): DatabaseConnection {
-  const pool = new Pool({ connectionString });
+  const useSupabaseSsl =
+    connectionString.includes('supabase.') && !connectionString.includes('sslmode=');
+  const pool = new Pool({
+    connectionString,
+    ssl: useSupabaseSsl ? { rejectUnauthorized: false } : undefined,
+  });
   const db = drizzle(pool, { schema });
 
   return {
