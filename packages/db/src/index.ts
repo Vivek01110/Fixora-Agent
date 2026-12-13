@@ -2,7 +2,7 @@ export * from './client.js';
 export * from './schema/index.js';
 export * from './repositories/agent-artifacts.repository.js';
 export * from './repositories/audit-events.repository.js';
-export * from './repositories/approvals-tickets.repository.js';
+export * from './repositories/approvals.repository.js';
 export * from './repositories/case-events.repository.js';
 export * from './repositories/case-file.repository.js';
 export * from './repositories/case-timeline.repository.js';
