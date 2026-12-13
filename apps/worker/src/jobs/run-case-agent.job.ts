@@ -8,6 +8,7 @@ import {
   AgentArtifactsRepository,
   CaseFileRepository,
   CasesRepository,
+  InvestigationRepository,
   notifyCaseUpdated,
   type DatabaseClient,
 } from '@resolveai/db';
@@ -30,6 +31,7 @@ export function createDbAgentPersistence(db: DatabaseClient): AgentPersistenceAd
   const caseFileRepo = new CaseFileRepository(db);
   const artifactsRepo = new AgentArtifactsRepository(db);
   const casesRepo = new CasesRepository(db);
+  const investigationRepo = new InvestigationRepository(db);
 
   return {
     buildCaseFile: (caseId, recentLimit) => caseFileRepo.buildCaseFile(caseId, recentLimit),
@@ -38,6 +40,21 @@ export function createDbAgentPersistence(db: DatabaseClient): AgentPersistenceAd
       artifactsRepo.recordClassification({
         ...input,
         actorId: null,
+      }),
+    addEvidence: (input) =>
+      artifactsRepo.addEvidence({
+        ...input,
+        actorId: null,
+      }),
+    recordHypotheses: (caseId, items) => investigationRepo.recordHypotheses(caseId, items),
+    recordConclusion: (input) => investigationRepo.recordConclusion(input),
+    appendAgentMessage: (input) =>
+      artifactsRepo.appendMessage({
+        caseId: input.caseId,
+        senderId: null,
+        senderRole: 'agent',
+        content: input.content,
+        requestId: input.requestId,
       }),
     transitionCaseState: async (input) => {
       const existing = await casesRepo.findById(input.caseId);
@@ -74,6 +91,7 @@ export async function handleRunCaseAgentJob(
   log.info(
     {
       classification: finalState.classificationOutput?.label ?? null,
+      next_action: finalState.investigationOutput?.nextAction ?? null,
       sufficient: finalState.intakeOutput?.isSufficient ?? null,
     },
     'run_case_agent_completed',

@@ -1,10 +1,12 @@
 import PgBoss from 'pg-boss';
 import {
   buildCaseAgentGraph,
+  createDefaultToolRegistry,
   createLlmClientFromEnv,
   createPostgresCheckpointer,
+  ToolGateway,
 } from '@resolveai/agent';
-import { createDatabaseConnection } from '@resolveai/db';
+import { createDatabaseConnection, ToolCallsRepository } from '@resolveai/db';
 import { WORKER_QUEUES, createLogger, parseEnv, workerEnvSchema } from '@resolveai/shared';
 import { registerPingWorkerJob } from './jobs/ping-worker.job.js';
 import { createDbAgentPersistence, registerRunCaseAgentJob } from './jobs/run-case-agent.job.js';
@@ -17,7 +19,28 @@ async function startWorker(): Promise<void> {
   const checkpointer = await createPostgresCheckpointer(env.DATABASE_URL);
   const llm = createLlmClientFromEnv(env, logger);
   const persistence = createDbAgentPersistence(dbConnection.db);
-  const graph = buildCaseAgentGraph({ llm, persistence }, checkpointer);
+  const toolCallsRepo = new ToolCallsRepository(dbConnection.db);
+
+  const registry = createDefaultToolRegistry({
+    sandboxRootPath: env.SANDBOX_ROOT_PATH,
+    sandboxApiUrl: env.SANDBOX_API_URL,
+    sandboxReadOnlyDbUrl: env.SANDBOX_READONLY_DATABASE_URL,
+  });
+
+  const gateway = new ToolGateway({
+    registry,
+    toolCallLogger: toolCallsRepo,
+    maxCallsPerCase: env.AGENT_MAX_TOOL_CALLS_PER_CASE,
+    maxTokensPerCase: env.AGENT_MAX_TOKENS_PER_CASE,
+    getTokensUsedForCase: (caseId) =>
+      llm
+        .getRecordedUsage()
+        .filter((u) => u.caseId === caseId)
+        .reduce((sum, u) => sum + u.totalTokens, 0),
+    logger,
+  });
+
+  const graph = buildCaseAgentGraph({ llm, persistence, gateway, registry }, checkpointer);
 
   const boss = new PgBoss(env.DATABASE_URL);
   boss.on('error', (error) => {

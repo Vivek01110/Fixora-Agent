@@ -8,6 +8,7 @@ import type {
   ClassificationRecord,
   RunCaseAgentPayload,
   TimelineItem,
+  ToolCallRecord,
   UserRole,
 } from '@resolveai/shared';
 
@@ -37,6 +38,7 @@ export interface CaseAgentArtifactsStore {
   buildCaseFile: (caseId: string) => Promise<CaseFileSummary>;
   listAllMessages: (caseId: string) => Promise<CaseDetailResponse['messages']>;
   listClassifications: (caseId: string) => Promise<ClassificationRecord[]>;
+  listToolCalls?: (caseId: string) => Promise<ToolCallRecord[]>;
   appendMessage: (input: {
     caseId: string;
     senderId: string;

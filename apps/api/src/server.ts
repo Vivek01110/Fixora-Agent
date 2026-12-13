@@ -7,6 +7,7 @@ import {
   checkDatabaseHealth,
   createDatabaseConnection,
   subscribeCaseUpdates,
+  ToolCallsRepository,
   UsersRepository,
 } from '@resolveai/db';
 import { createLogger, WORKER_QUEUES } from '@resolveai/shared';
@@ -31,11 +32,13 @@ async function startServer(): Promise<void> {
   const casesStore = new CasesRepository(dbConnection.db);
   const caseFileRepo = new CaseFileRepository(dbConnection.db);
   const artifactsRepo = new AgentArtifactsRepository(dbConnection.db);
+  const toolCallsRepo = new ToolCallsRepository(dbConnection.db);
 
   const caseArtifactsStore: CaseAgentArtifactsStore = {
     buildCaseFile: (caseId) => caseFileRepo.buildCaseFile(caseId),
     listAllMessages: (caseId) => caseFileRepo.listAllMessages(caseId),
     listClassifications: (caseId) => caseFileRepo.listClassifications(caseId),
+    listToolCalls: (caseId) => toolCallsRepo.listByCaseId(caseId),
     appendMessage: (input) => artifactsRepo.appendMessage(input),
     addEvidence: (input) => artifactsRepo.addEvidence(input),
     recordClassification: (input) => artifactsRepo.recordClassification(input),

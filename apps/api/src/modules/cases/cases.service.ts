@@ -70,13 +70,16 @@ export class CasesService {
 
   async getCaseDetail(actor: AuthenticatedActor, caseId: string): Promise<CaseDetailResponse> {
     const found = await this.assertCaseAccess(actor, caseId);
-    const [timeline, caseFile, classifications, messages] = await Promise.all([
+    const [timeline, caseFile, classifications, messages, toolCalls] = await Promise.all([
       this.casesStore.getTimeline(caseId),
       this.artifactsStore
         ? this.artifactsStore.buildCaseFile(caseId)
         : Promise.resolve(buildEmptyCaseFile(found)),
       this.artifactsStore ? this.artifactsStore.listClassifications(caseId) : Promise.resolve([]),
       this.artifactsStore ? this.artifactsStore.listAllMessages(caseId) : Promise.resolve([]),
+      this.artifactsStore?.listToolCalls
+        ? this.artifactsStore.listToolCalls(caseId)
+        : Promise.resolve([]),
     ]);
 
     const allowedTransitions = hasPermission(actor.role, 'cases:transition')
@@ -90,6 +93,7 @@ export class CasesService {
       caseFile,
       classifications,
       messages,
+      toolCalls,
     });
   }
 
