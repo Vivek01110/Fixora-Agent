@@ -35,7 +35,13 @@ export function assertReadOnlySelectSql(rawSql: string): string {
 }
 
 export function createDefaultSqlExecutor(connectionString: string): ReadOnlySqlExecutor {
-  const pool = new Pool({ connectionString, max: 3 });
+  const useSupabaseSsl =
+    connectionString.includes('supabase.') && !connectionString.includes('sslmode=');
+  const pool = new Pool({
+    connectionString,
+    max: 3,
+    ssl: useSupabaseSsl ? { rejectUnauthorized: false } : undefined,
+  });
   return async (sqlText: string, limit: number) => {
     const client = await pool.connect();
     try {
