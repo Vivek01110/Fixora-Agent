@@ -1,10 +1,10 @@
 import cookieParser from 'cookie-parser';
+import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import type { ApiEnv } from '@resolveai/shared';
 import { createApp } from '../../app.js';
-import { AuthService } from '../auth/auth.service.js';
-import { buildEmptyCaseFile, type CaseAgentArtifactsStore, type CasesStore } from './cases.service.js';
+import { buildEmptyCaseFile, type CaseAgentArtifactsStore, type CasesStore } from './cases.types.js';
 
 const testEnv: ApiEnv = {
   NODE_ENV: 'test',
@@ -19,15 +19,28 @@ const testEnv: ApiEnv = {
   AUTH_COOKIE_NAME: 'resolveai_token',
 };
 
+function makeCookie(userId: string, role: 'requester' | 'engineer'): string {
+  const token = jwt.sign(
+    {
+      sub: userId,
+      email: `${role}@resolveai.local`,
+      role,
+      name: role === 'requester' ? 'Riley Requester' : 'Eli Engineer',
+    },
+    testEnv.JWT_SECRET,
+    { expiresIn: '1h' },
+  );
+  return `${testEnv.AUTH_COOKIE_NAME}=${token}`;
+}
+
 describe('Phase 7 API Ownership, Verification Reopen, Duplicate Unlink & Demo Clock', () => {
   it('supports requester verification reject -> reopened, ticket update, duplicate unlink, and demo advance-time', async () => {
     const caseId = '11111111-1111-4111-8111-000000000001';
     const requesterId = '22222222-2222-4222-8222-000000000001';
     const ticketId = '33333333-3333-4333-8333-000000000001';
     let state: 'verifying' | 'reopened' = 'verifying';
-    const auth = new AuthService(testEnv, { findByEmailWithHash: vi.fn(), findById: vi.fn() }, { log: vi.fn() });
-    const reqCookie = `resolveai_token=${auth.signToken({ userId: requesterId, role: 'requester' })}`;
-    const engCookie = `resolveai_token=${auth.signToken({ userId: '22222222-2222-4222-8222-000000000002', role: 'engineer' })}`;
+    const reqCookie = makeCookie(requesterId, 'requester');
+    const engCookie = makeCookie('22222222-2222-4222-8222-000000000002', 'engineer');
 
     const casesStore: CasesStore = {
       createWithAudit: vi.fn(),

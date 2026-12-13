@@ -58,7 +58,7 @@ describe('App shell', () => {
       expect(screen.getByText('Healthy')).toBeInTheDocument();
     });
 
-    expect(screen.getByText(/Connected/)).toBeInTheDocument();
+    expect(screen.getByText(/Connected \(2\.1 ms\)/)).toBeInTheDocument();
     expect(screen.getByText('Enabled')).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/v1/health',

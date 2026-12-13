@@ -1,18 +1,11 @@
-import { z } from 'zod';
 import { runScheduledFollowUpSweep, type DatabaseClient } from '@resolveai/db';
 import {
+  followUpSweepPayloadSchema,
   WORKER_QUEUES,
   type FollowUpSweepResult,
   type StructuredLogger,
 } from '@resolveai/shared';
 import type { BossJob } from './ping-worker.job.js';
-
-export const followUpSweepPayloadSchema = z
-  .object({
-    triggeredBy: z.string().default('pg_boss'),
-    simulatedNowIso: z.string().datetime().optional(),
-  })
-  .default({});
 
 export interface SweepBossLike {
   createQueue: (name: string) => Promise<void>;

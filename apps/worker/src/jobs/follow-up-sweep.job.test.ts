@@ -1,26 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DatabaseClient } from '@resolveai/db';
-import { WORKER_QUEUES, type StructuredLogger } from '@resolveai/shared';
+import { createLogger, WORKER_QUEUES } from '@resolveai/shared';
 import {
   handleFollowUpSweepJob,
   registerFollowUpSweepJob,
   type SweepBossLike,
 } from './follow-up-sweep.job.js';
 
-function createMockLogger(): StructuredLogger {
-  const logger: StructuredLogger = {
-    info: vi.fn(),
-    warn: vi.fn(),
-    error: vi.fn(),
-    debug: vi.fn(),
-    child: () => logger,
-  };
-  return logger;
-}
-
 describe('pg-boss follow-up sweep job', () => {
   it('registers queue, cron schedule, and delegates sweep execution idempotently', async () => {
-    const logger = createMockLogger();
+    const logger = createLogger('worker', 'silent');
     const fakeDb = {} as DatabaseClient;
     const sweepRunner = vi.fn().mockResolvedValue({
       simulatedNow: '2026-12-15T10:00:00.000Z',

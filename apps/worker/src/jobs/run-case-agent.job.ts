@@ -1,7 +1,7 @@
 import {
-  buildCaseAgentGraph,
   invokeCaseAgentThread,
   type AgentPersistenceAdapter,
+  type buildCaseAgentGraph,
   type CaseAgentGraphState,
 } from '@resolveai/agent';
 import {

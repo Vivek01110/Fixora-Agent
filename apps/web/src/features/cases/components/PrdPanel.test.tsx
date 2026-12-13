@@ -65,14 +65,14 @@ describe('Phase 6 PRD, Conflicts, Approvals, and Tickets UI', () => {
       {
         id: '13131313-1313-4131-8131-000000000001',
         topic: 'Daily Collections reporting scope',
-        positionAAuthor: 'Finance Lead',
-        positionARole: 'approver',
-        positionADate: '2026-12-10',
-        positionAStatement: 'Count only cleared net settled payments.',
-        positionBAuthor: 'Ops Manager',
-        positionBRole: 'product_manager',
-        positionBDate: '2026-12-11',
-        positionBStatement: 'Count all gross collection attempts.',
+        stakeholderAName: 'Finance Lead',
+        stakeholderARole: 'approver',
+        recordedAAt: '2026-12-10',
+        statementA: 'Count only cleared net settled payments.',
+        stakeholderBName: 'Ops Manager',
+        stakeholderBRole: 'product_manager',
+        recordedBAt: '2026-12-11',
+        statementB: 'Count all gross collection attempts.',
         decisionOwnerRole: 'approver',
         status: 'open',
         resolutionOutcome: null,
@@ -113,6 +113,7 @@ describe('Phase 6 PRD, Conflicts, Approvals, and Tickets UI', () => {
         <PrdPanel prdVersions={prdVersions} />
         <ConflictsAndApprovalsPanel
           caseId="aaaaaaaa-aaaa-4aaa-8aaa-000000000001"
+          canResolveConflict={true}
           canApprove={true}
           conflicts={conflicts}
           approvals={approvals}
@@ -125,7 +126,7 @@ describe('Phase 6 PRD, Conflicts, Approvals, and Tickets UI', () => {
     expect(screen.getByText('Disposition Templates (Non-AI)')).toBeInTheDocument();
     expect(screen.getByText('Count only cleared net settled payments.')).toBeInTheDocument();
     expect(screen.getByText('Count all gross collection attempts.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Approve PRD' })).toBeDisabled();
+    expect(screen.getByText(/Approval is blocked until all open stakeholder conflicts are resolved/i)).toBeInTheDocument();
     expect(screen.getByText('Implement dual-metric report endpoint')).toBeInTheDocument();
   });
 });

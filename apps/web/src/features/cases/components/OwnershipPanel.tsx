@@ -127,7 +127,8 @@ export function OwnershipPanel({
                   </Button>
                   <Button
                     size="sm"
-                    variant="destructive"
+                    variant="outline"
+                    className="border-destructive text-destructive"
                     disabled={verifyMutation.isPending || verifyComment.trim().length < 3}
                     onClick={() => verifyMutation.mutate({ confirmed: false, comment: verifyComment.trim() })}
                   >

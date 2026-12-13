@@ -8,9 +8,12 @@ export interface RequestContextLocals {
   logger: StructuredLogger;
 }
 
-declare module 'express-serve-static-core' {
-  interface Request {
-    context?: RequestContextLocals;
+declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace Express {
+    interface Request {
+      context?: RequestContextLocals;
+    }
   }
 }
 

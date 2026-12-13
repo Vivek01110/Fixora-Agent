@@ -40,54 +40,78 @@ export function createOwnershipRouter(
   const router = Router();
   router.use(authenticate);
 
-  router.get('/notifications', async (req, res) => {
-    if (!req.user) throw new UnauthorizedError('Authentication required');
-    const items = await store.listNotificationsForUserOrRole(req.user.userId, req.user.role);
-    res.status(HTTP_STATUS.OK).json({ notifications: items });
+  router.get('/notifications', async (req, res, next) => {
+    try {
+      if (!req.auth) throw new UnauthorizedError('Authentication required');
+      const items = await store.listNotificationsForUserOrRole(req.auth.userId, req.auth.role);
+      res.status(HTTP_STATUS.OK).json({ notifications: items });
+    } catch (error) {
+      next(error);
+    }
   });
 
-  router.post('/notifications/:id/read', async (req, res) => {
-    if (!req.user) throw new UnauthorizedError('Authentication required');
-    const { id } = notificationIdParamSchema.parse(req.params);
-    await store.markNotificationRead(id);
-    res.status(HTTP_STATUS.OK).json({ ok: true });
+  router.post('/notifications/:id/read', async (req, res, next) => {
+    try {
+      if (!req.auth) throw new UnauthorizedError('Authentication required');
+      const { id } = notificationIdParamSchema.parse(req.params);
+      await store.markNotificationRead(id);
+      res.status(HTTP_STATUS.OK).json({ ok: true });
+    } catch (error) {
+      next(error);
+    }
   });
 
-  router.get('/demo/clock', async (_req, res) => {
-    const clock = await store.getDemoClockState();
-    res.status(HTTP_STATUS.OK).json(clock);
+  router.get('/demo/clock', async (_req, res, next) => {
+    try {
+      const clock = await store.getDemoClockState();
+      res.status(HTTP_STATUS.OK).json(clock);
+    } catch (error) {
+      next(error);
+    }
   });
 
   router.post(
     '/demo/advance-time',
     requireRole('product_manager', 'engineer', 'approver', 'admin'),
-    async (req, res) => {
-      const { hours } = advanceDemoClockRequestSchema.parse(req.body);
-      const result = await store.advanceDemoClockAndSweep(hours);
-      res.status(HTTP_STATUS.OK).json(result);
+    async (req, res, next) => {
+      try {
+        const { hours } = advanceDemoClockRequestSchema.parse(req.body);
+        const result = await store.advanceDemoClockAndSweep(hours);
+        res.status(HTTP_STATUS.OK).json(result);
+      } catch (error) {
+        next(error);
+      }
     },
   );
 
-  router.get('/knowledge/search', async (req, res) => {
-    const query = typeof req.query.q === 'string' ? req.query.q : '';
-    const result = await store.searchKnowledge(query, 8);
-    res.status(HTTP_STATUS.OK).json(result);
+  router.get('/knowledge/search', async (req, res, next) => {
+    try {
+      const query = typeof req.query.q === 'string' ? req.query.q : '';
+      const result = await store.searchKnowledge(query, 8);
+      res.status(HTTP_STATUS.OK).json(result);
+    } catch (error) {
+      next(error);
+    }
   });
 
   router.post(
     '/knowledge/conflicts/:id/resolve',
     requireRole('product_manager', 'approver', 'admin'),
-    async (req, res) => {
-      if (!req.user) throw new UnauthorizedError('Authentication required');
-      const { id } = knowledgeConflictIdParamSchema.parse(req.params);
-      const { resolutionNote } = resolveKnowledgeConflictRequestSchema.parse(req.body);
-      await store.resolveKnowledgeConflict({
-        winningItemId: id,
-        resolutionNote,
-        actorId: req.user.userId,
-        actorRole: req.user.role,
-      });
-      res.status(HTTP_STATUS.OK).json({ resolved: true });
+    async (req, res, next) => {
+      try {
+        if (!req.auth) throw new UnauthorizedError('Authentication required');
+        const { id } = knowledgeConflictIdParamSchema.parse(req.params);
+        const { resolutionNote } = resolveKnowledgeConflictRequestSchema.parse(req.body);
+        await store.resolveKnowledgeConflict({
+          winningItemId: id,
+          resolutionNote,
+          actorId: req.auth.userId,
+          actorRole: req.auth.role,
+        });
+        res.status(HTTP_STATUS.OK).json({ resolved: true });
+      } catch (error) {
+        next(error);
+      }
     },
   );
 

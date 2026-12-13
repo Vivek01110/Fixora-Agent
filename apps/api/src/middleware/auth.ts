@@ -18,9 +18,12 @@ export interface AuthenticatedActor {
   name: string;
 }
 
-declare module 'express-serve-static-core' {
-  interface Request {
-    auth?: AuthenticatedActor;
+declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace Express {
+    interface Request {
+      auth?: AuthenticatedActor;
+    }
   }
 }
 
