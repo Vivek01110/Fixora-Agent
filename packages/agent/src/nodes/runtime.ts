@@ -1,10 +1,15 @@
 import type {
+  ApprovalRecord,
   CaseClassification,
   CaseFileSummary,
   CaseState,
+  DetectedConflict,
+  EngineeringTicketRecord,
   EscalationReport,
   IntakeModelOutput,
   InvestigationNextAction,
+  PrdStructuredDocument,
+  PrdVersionRecord,
 } from '@resolveai/shared';
 import type { GitHubPrService } from '../fix/github-pr.js';
 import type { RunSandboxTestsFn } from '../fix/test-runner.js';
@@ -90,6 +95,36 @@ export interface AgentPersistenceAdapter {
     requestId?: string | null;
   }) => Promise<{ id: string }>;
   recordEscalationReport?: (report: EscalationReport, requestId?: string | null) => Promise<void>;
+  savePrdVersion?: (input: {
+    caseId: string;
+    prd: PrdStructuredDocument;
+    requestId?: string | null;
+  }) => Promise<PrdVersionRecord>;
+  recordConflicts?: (
+    caseId: string,
+    items: readonly DetectedConflict[],
+    requestId?: string | null,
+  ) => Promise<void>;
+  countOpenConflicts?: (caseId: string) => Promise<number>;
+  createPendingApproval?: (input: {
+    caseId: string;
+    targetType: string;
+    targetId: string;
+    approvalType: string;
+    requestId?: string | null;
+  }) => Promise<ApprovalRecord>;
+  createApprovedEngineeringTickets?: (input: {
+    caseId: string;
+    approvalId: string;
+    items: Array<{
+      key: string;
+      title: string;
+      description: string;
+      acceptanceCriteria: string[];
+      dependsOnKeys: string[];
+    }>;
+    requestId?: string | null;
+  }) => Promise<EngineeringTicketRecord[]>;
 }
 
 export interface CaseAgentRuntime {

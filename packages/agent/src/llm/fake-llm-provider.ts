@@ -4,6 +4,7 @@ import {
   buildFakeInvestigateConclusion,
   buildFakeInvestigatePlan,
 } from './fake-investigate-heuristics.js';
+import { buildFakePmResponse } from './fake-pm-heuristics.js';
 
 export type FakeLlmHandler = (input: RawLlmGenerateInput) => Promise<string> | string;
 
@@ -54,6 +55,12 @@ function extractEvidenceIds(prompt: string): string[] {
 }
 
 function buildDefaultHeuristicResponse(input: RawLlmGenerateInput): string {
+  if (
+    input.systemPrompt.includes('PM_SPECIFIER') ||
+    input.systemPrompt.includes('PM_TICKET_BREAKDOWN')
+  ) {
+    return buildFakePmResponse(input.systemPrompt, input.userPrompt);
+  }
   if (
     input.systemPrompt.includes('FIX_REGRESSION_TESTER') ||
     input.systemPrompt.includes('FIX_PATCHER') ||
