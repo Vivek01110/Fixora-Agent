@@ -6,21 +6,27 @@ export {
   caseDetailResponseSchema,
   caseListResponseSchema,
   caseSummarySchema,
+  confirmVerificationRequestSchema,
   createCaseRequestSchema,
   overrideClassificationSchema,
   postCaseMessageSchema,
   resolveConflictRequestSchema,
   transitionCaseRequestSchema,
+  unlinkDuplicateRequestSchema,
+  updateTicketStatusRequestSchema,
   type AddCaseEvidenceRequest,
   type ApprovalDecisionRequest,
   type CaseDetailResponse,
   type CaseListResponse,
   type CaseSummary,
+  type ConfirmVerificationRequest,
   type CreateCaseRequest,
   type OverrideClassificationRequest,
   type PostCaseMessageRequest,
   type ResolveConflictRequest,
   type TransitionCaseRequest,
+  type UnlinkDuplicateRequest,
+  type UpdateTicketStatusRequest,
 } from '@resolveai/shared';
 
 export const caseIdParamSchema = z.object({
@@ -35,4 +41,9 @@ export const conflictIdParamSchema = z.object({
 export const approvalIdParamSchema = z.object({
   id: z.string().uuid('Case ID must be a valid UUID'),
   approvalId: z.string().uuid('Approval ID must be a valid UUID'),
+});
+
+export const ticketIdParamSchema = z.object({
+  id: z.string().uuid('Case ID must be a valid UUID'),
+  ticketId: z.string().uuid('Ticket ID must be a valid UUID'),
 });

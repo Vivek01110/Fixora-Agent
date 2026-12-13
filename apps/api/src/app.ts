@@ -12,6 +12,8 @@ import { requestLoggerMiddleware } from './middleware/request-logger.js';
 import { createAuthController } from './modules/auth/auth.controller.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { AuthService, type AuthAuditWriter, type AuthUsersStore } from './modules/auth/auth.service.js';
+import { createCasesOwnershipController } from './modules/cases/cases-ownership.controller.js';
+import { CasesOwnershipService } from './modules/cases/cases-ownership.service.js';
 import { createCasesPmController } from './modules/cases/cases-pm.controller.js';
 import { CasesPmService } from './modules/cases/cases-pm.service.js';
 import { createCasesController, type SubscribeCaseUpdatesFn } from './modules/cases/cases.controller.js';
@@ -25,6 +27,7 @@ import {
 import { createHealthController } from './modules/health/health.controller.js';
 import { createHealthRouter } from './modules/health/health.routes.js';
 import { HealthService, type CheckDatabaseHealthFn } from './modules/health/health.service.js';
+import { createOwnershipRouter, type OwnershipStore } from './modules/ownership/ownership.routes.js';
 
 export interface CreateAppOptions {
   env: ApiEnv;
@@ -34,6 +37,7 @@ export interface CreateAppOptions {
   auditWriter?: AuthAuditWriter;
   casesStore?: CasesStore;
   caseArtifactsStore?: CaseAgentArtifactsStore;
+  ownershipStore?: OwnershipStore;
   enqueueCaseAgent?: EnqueueCaseAgentFn;
   subscribeCaseUpdates?: SubscribeCaseUpdatesFn;
   extraApiRoutes?: Router;
@@ -51,6 +55,7 @@ export function createApp(options: CreateAppOptions): Express {
     auditWriter,
     casesStore,
     caseArtifactsStore,
+    ownershipStore,
     enqueueCaseAgent,
     subscribeCaseUpdates,
     extraApiRoutes,
@@ -100,7 +105,17 @@ export function createApp(options: CreateAppOptions): Express {
     const casesController = createCasesController(casesService, subscribeCaseUpdates);
     const pmService = new CasesPmService(casesService, caseArtifactsStore, enqueueCaseAgent);
     const pmController = createCasesPmController(pmService);
-    v1Router.use(createCasesRouter(casesController, authenticate, pmController));
+    const ownershipService = new CasesOwnershipService(
+      casesService,
+      caseArtifactsStore,
+      enqueueCaseAgent,
+    );
+    const ownershipController = createCasesOwnershipController(ownershipService);
+    v1Router.use(createCasesRouter(casesController, authenticate, pmController, ownershipController));
+  }
+
+  if (ownershipStore) {
+    v1Router.use(createOwnershipRouter(ownershipStore, authenticate));
   }
 
   if (extraApiRoutes) {

@@ -80,6 +80,9 @@ export class CasesService {
       conflicts,
       approvals,
       tickets,
+      followUps,
+      notifications,
+      duplicateLink,
     ] = await Promise.all([
       this.casesStore.getTimeline(caseId),
       this.artifactsStore
@@ -87,21 +90,14 @@ export class CasesService {
         : Promise.resolve(buildEmptyCaseFile(found)),
       this.artifactsStore ? this.artifactsStore.listClassifications(caseId) : Promise.resolve([]),
       this.artifactsStore ? this.artifactsStore.listAllMessages(caseId) : Promise.resolve([]),
-      this.artifactsStore?.listToolCalls
-        ? this.artifactsStore.listToolCalls(caseId)
-        : Promise.resolve([]),
-      this.artifactsStore?.listPrdVersions
-        ? this.artifactsStore.listPrdVersions(caseId)
-        : Promise.resolve([]),
-      this.artifactsStore?.listConflicts
-        ? this.artifactsStore.listConflicts(caseId)
-        : Promise.resolve([]),
-      this.artifactsStore?.listApprovals
-        ? this.artifactsStore.listApprovals(caseId)
-        : Promise.resolve([]),
-      this.artifactsStore?.listEngineeringTickets
-        ? this.artifactsStore.listEngineeringTickets(caseId)
-        : Promise.resolve([]),
+      this.artifactsStore?.listToolCalls?.(caseId) ?? Promise.resolve([]),
+      this.artifactsStore?.listPrdVersions?.(caseId) ?? Promise.resolve([]),
+      this.artifactsStore?.listConflicts?.(caseId) ?? Promise.resolve([]),
+      this.artifactsStore?.listApprovals?.(caseId) ?? Promise.resolve([]),
+      this.artifactsStore?.listEngineeringTickets?.(caseId) ?? Promise.resolve([]),
+      this.artifactsStore?.listFollowUps?.(caseId) ?? Promise.resolve([]),
+      this.artifactsStore?.listNotificationsForCase?.(caseId) ?? Promise.resolve([]),
+      this.artifactsStore?.getDuplicateLink?.(caseId) ?? Promise.resolve(null),
     ]);
 
     const allowedTransitions = hasPermission(actor.role, 'cases:transition')
@@ -120,6 +116,9 @@ export class CasesService {
       conflicts,
       approvals,
       tickets,
+      followUps,
+      notifications,
+      duplicateLink,
     });
   }
 

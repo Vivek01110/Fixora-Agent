@@ -1,5 +1,6 @@
 import { Router, type RequestHandler } from 'express';
 import { requirePermission, requireRole } from '../../middleware/auth.js';
+import type { CasesOwnershipController } from './cases-ownership.controller.js';
 import type { CasesPmController } from './cases-pm.controller.js';
 import type { CasesController } from './cases.controller.js';
 
@@ -7,6 +8,7 @@ export function createCasesRouter(
   controller: CasesController,
   authenticate: RequestHandler,
   pmController?: CasesPmController,
+  ownershipController?: CasesOwnershipController,
 ): Router {
   const router = Router();
   router.use('/cases', authenticate);
@@ -33,6 +35,24 @@ export function createCasesRouter(
       '/cases/:id/approvals/:approvalId/decide',
       requirePermission('approvals:decide'),
       pmController.decideApproval,
+    );
+  }
+
+  if (ownershipController) {
+    router.patch(
+      '/cases/:id/tickets/:ticketId',
+      requirePermission('cases:transition'),
+      ownershipController.updateTicketStatus,
+    );
+    router.post(
+      '/cases/:id/duplicate/unlink',
+      requirePermission('cases:transition'),
+      ownershipController.unlinkDuplicate,
+    );
+    router.post(
+      '/cases/:id/verify/confirm',
+      requirePermission('cases:read_own'),
+      ownershipController.confirmVerification,
     );
   }
 

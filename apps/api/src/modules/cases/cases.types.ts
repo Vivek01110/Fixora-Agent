@@ -8,10 +8,14 @@ import type {
   CaseState,
   CaseSummary,
   ClassificationRecord,
+  DuplicateLinkRecord,
   EngineeringTicketRecord,
+  FollowUpRecord,
+  InAppNotificationRecord,
   PrdVersionRecord,
   RunCaseAgentPayload,
   StakeholderConflictRecord,
+  TicketStatus,
   TimelineItem,
   ToolCallRecord,
   UserRole,
@@ -66,6 +70,34 @@ export interface CaseAgentArtifactsStore {
     requestId?: string | null;
   }) => Promise<ApprovalRecord>;
   listEngineeringTickets?: (caseId: string) => Promise<EngineeringTicketRecord[]>;
+  listFollowUps?: (caseId: string) => Promise<FollowUpRecord[]>;
+  listNotificationsForCase?: (caseId: string) => Promise<InAppNotificationRecord[]>;
+  getDuplicateLink?: (caseId: string) => Promise<DuplicateLinkRecord | null>;
+  updateTicketStatus?: (input: {
+    caseId: string;
+    ticketId: string;
+    status: TicketStatus;
+    blockerReason?: string | null;
+    assignee?: string | null;
+    actorId: string;
+    actorRole: UserRole;
+    requestId?: string | null;
+  }) => Promise<EngineeringTicketRecord>;
+  unlinkDuplicate?: (input: {
+    caseId: string;
+    actorId: string;
+    actorRole: UserRole;
+    reason: string;
+    requestId?: string | null;
+  }) => Promise<void>;
+  confirmOrReopenCase?: (input: {
+    caseId: string;
+    confirmed: boolean;
+    comment: string;
+    actorId: string;
+    actorRole: UserRole;
+    requestId?: string | null;
+  }) => Promise<CaseSummary>;
   appendMessage: (input: {
     caseId: string;
     senderId: string;

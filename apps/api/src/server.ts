@@ -8,11 +8,17 @@ import {
   checkDatabaseHealth,
   ConflictsRepository,
   createDatabaseConnection,
+  DuplicatesRepository,
+  FollowUpsRepository,
+  KnowledgeRepository,
+  NotificationsRepository,
   PrdRepository,
+  runScheduledFollowUpSweep,
   subscribeCaseUpdates,
   TicketsRepository,
   ToolCallsRepository,
   UsersRepository,
+  VerificationRepository,
 } from '@resolveai/db';
 import { createLogger, WORKER_QUEUES } from '@resolveai/shared';
 import { createApp } from './app.js';
@@ -41,6 +47,11 @@ async function startServer(): Promise<void> {
   const conflictsRepo = new ConflictsRepository(dbConnection.db);
   const approvalsRepo = new ApprovalsRepository(dbConnection.db);
   const ticketsRepo = new TicketsRepository(dbConnection.db);
+  const duplicatesRepo = new DuplicatesRepository(dbConnection.db);
+  const followUpsRepo = new FollowUpsRepository(dbConnection.db);
+  const notificationsRepo = new NotificationsRepository(dbConnection.db);
+  const knowledgeRepo = new KnowledgeRepository(dbConnection.db);
+  const verificationRepo = new VerificationRepository(dbConnection.db);
 
   const caseArtifactsStore: CaseAgentArtifactsStore = {
     buildCaseFile: (caseId) => caseFileRepo.buildCaseFile(caseId),
@@ -54,6 +65,12 @@ async function startServer(): Promise<void> {
     listApprovals: (caseId) => approvalsRepo.listApprovals(caseId),
     decideApproval: (input) => approvalsRepo.decideApproval(input),
     listEngineeringTickets: (caseId) => ticketsRepo.listEngineeringTickets(caseId),
+    listFollowUps: (caseId) => followUpsRepo.listForCase(caseId),
+    listNotificationsForCase: (caseId) => notificationsRepo.listForCase(caseId),
+    getDuplicateLink: (caseId) => duplicatesRepo.getDuplicateLink(caseId),
+    updateTicketStatus: (input) => ticketsRepo.updateTicketStatus(input),
+    unlinkDuplicate: (input) => duplicatesRepo.unlinkDuplicate(input),
+    confirmOrReopenCase: (input) => verificationRepo.confirmOrReopenCase(input),
     appendMessage: (input) => artifactsRepo.appendMessage(input),
     addEvidence: (input) => artifactsRepo.addEvidence(input),
     recordClassification: (input) => artifactsRepo.recordClassification(input),
@@ -67,6 +84,19 @@ async function startServer(): Promise<void> {
     auditWriter,
     casesStore,
     caseArtifactsStore,
+    ownershipStore: {
+      listNotificationsForUserOrRole: (userId, role) =>
+        notificationsRepo.listForUserOrRole(userId, role),
+      markNotificationRead: (id) => notificationsRepo.markRead(id),
+      getDemoClockState: () => followUpsRepo.getClockState(),
+      advanceDemoClockAndSweep: async (hours) => {
+        const clock = await followUpsRepo.advanceClock(hours);
+        const sweep = await runScheduledFollowUpSweep(dbConnection.db, new Date(clock.simulatedNow));
+        return { clock, sweep };
+      },
+      searchKnowledge: (query, limit) => knowledgeRepo.searchHybrid(query, limit),
+      resolveKnowledgeConflict: (input) => knowledgeRepo.resolveConflict(input),
+    },
     enqueueCaseAgent: async (payload) => {
       await boss.send(WORKER_QUEUES.RUN_CASE_AGENT, payload);
     },
