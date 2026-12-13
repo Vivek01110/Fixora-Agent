@@ -87,3 +87,13 @@ This log records technical choices, trade-offs, and rejected alternatives across
 - **Rejected Options**:
   - *Allowing direct tool execution from nodes without a central gateway*: risks bypassing budget, redaction, or audit logging.
   - *Relying solely on system prompts to prevent writes or compliance rule edits*: violates Agent Rule #1 (*"The model proposes; code decides"*).
+
+---
+
+## ADR-011: Throwaway Sandbox Clones, Container Runner & 2-Attempt Escalation (Phase 5)
+
+- **Context**: Autonomous code fixes must never mutate the working repo, weaken existing tests/compliance rules, leak host secrets during test execution, or loop indefinitely when fixes fail.
+- **Decision**: Clone `resolveai-sandbox` into a disposable temp workspace per case (`resolveai/case-<shortId>`), enforce immutable-path guards in `patch-guard.ts` + `git status --porcelain`, run Vitest inside an offline `--network=none` container (`Dockerfile.runner`, or env-scrubbed `local` fallback documented in `LIMITATIONS.md`), cap retries at 2 with mandatory `wrongAssumption` + `revisedHypothesis` revision, open PRs idempotently via `Octokit` without merge capability, and escalate with a full report on failure.
+- **Rejected Options**:
+  - *Running tests in the main workspace or passing host `.env`*: risks secret leakage and dirty workspace cross-talk.
+  - *Allowing unlimited retries or test edits*: risks masking real defects or spinning budgets endlessly.
