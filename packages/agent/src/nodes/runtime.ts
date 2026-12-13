@@ -2,12 +2,24 @@ import type {
   CaseClassification,
   CaseFileSummary,
   CaseState,
+  EscalationReport,
   IntakeModelOutput,
   InvestigationNextAction,
 } from '@resolveai/shared';
+import type { GitHubPrService } from '../fix/github-pr.js';
+import type { RunSandboxTestsFn } from '../fix/test-runner.js';
+import type { ThrowawayWorkspace } from '../fix/workspace-manager.js';
 import type { ToolGateway } from '../gateway/tool-gateway.js';
 import type { LlmClient } from '../llm/types.js';
 import type { ToolRegistry } from '../tools/registry.js';
+
+export interface FixRunnerConfig {
+  sandboxRootPath: string;
+  maxAttempts: number;
+  runTests: RunSandboxTestsFn;
+  githubPr?: GitHubPrService;
+  createWorkspace?: (sourceRepoPath: string, caseId: string) => Promise<ThrowawayWorkspace>;
+}
 
 export interface AgentPersistenceAdapter {
   buildCaseFile: (caseId: string, recentLimit?: number) => Promise<CaseFileSummary>;
@@ -69,6 +81,15 @@ export interface AgentPersistenceAdapter {
     content: string;
     requestId?: string | null;
   }) => Promise<{ id: string }>;
+  recordTicket?: (input: {
+    caseId: string;
+    externalId: string;
+    externalUrl: string;
+    title: string;
+    description: string;
+    requestId?: string | null;
+  }) => Promise<{ id: string }>;
+  recordEscalationReport?: (report: EscalationReport, requestId?: string | null) => Promise<void>;
 }
 
 export interface CaseAgentRuntime {
@@ -76,4 +97,5 @@ export interface CaseAgentRuntime {
   persistence: AgentPersistenceAdapter;
   gateway?: ToolGateway;
   registry?: ToolRegistry;
+  fixRunner?: FixRunnerConfig;
 }

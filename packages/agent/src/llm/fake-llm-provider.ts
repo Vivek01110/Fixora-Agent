@@ -1,4 +1,5 @@
 import type { RawLlmGenerateInput, RawLlmGenerateOutput, RawLlmTransport } from './types.js';
+import { buildFakeFixResponse } from './fake-fix-heuristics.js';
 import {
   buildFakeInvestigateConclusion,
   buildFakeInvestigatePlan,
@@ -53,6 +54,13 @@ function extractEvidenceIds(prompt: string): string[] {
 }
 
 function buildDefaultHeuristicResponse(input: RawLlmGenerateInput): string {
+  if (
+    input.systemPrompt.includes('FIX_REGRESSION_TESTER') ||
+    input.systemPrompt.includes('FIX_PATCHER') ||
+    input.systemPrompt.includes('FIX_REVISER')
+  ) {
+    return buildFakeFixResponse(input.systemPrompt, input.userPrompt);
+  }
   if (input.systemPrompt.includes('INVESTIGATE_PLANNER')) {
     return buildFakeInvestigatePlan(input.userPrompt);
   }
