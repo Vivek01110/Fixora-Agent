@@ -1,4 +1,6 @@
 import {
+  type AnyPgColumn,
+  boolean,
   index,
   integer,
   jsonb,
@@ -58,8 +60,18 @@ export const knowledgeItems = pgTable(
     id: uuid('id').defaultRandom().primaryKey(),
     sourceType: text('source_type').notNull(),
     sourceId: text('source_id').notNull(),
+    source: text('source').notNull().default('system'),
     title: text('title').notNull(),
     content: text('content').notNull(),
+    status: text('status').notNull().default('active'),
+    isApproved: boolean('is_approved').notNull().default(false),
+    supersedesId: uuid('supersedes_id').references((): AnyPgColumn => knowledgeItems.id, {
+      onDelete: 'set null',
+    }),
+    conflictWithId: uuid('conflict_with_id').references((): AnyPgColumn => knowledgeItems.id, {
+      onDelete: 'set null',
+    }),
+    sourceDate: timestamp('source_date', { withTimezone: true }).notNull().defaultNow(),
     embedding: vector('embedding', { dimensions: 1536 }),
     metadata: jsonb('metadata').$type<Record<string, unknown>>().notNull().default({}),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -67,6 +79,12 @@ export const knowledgeItems = pgTable(
   },
   (table) => [index('idx_knowledge_items_source').on(table.sourceType, table.sourceId)],
 );
+
+export const simulationState = pgTable('simulation_state', {
+  id: text('id').primaryKey(),
+  offsetHours: integer('offset_hours').notNull().default(0),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
 
 export const feedback = pgTable(
   'feedback',

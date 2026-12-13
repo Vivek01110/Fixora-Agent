@@ -166,6 +166,7 @@ export class CasesRepository {
         .update(cases)
         .set({
           state: input.toState,
+          closedAt: input.toState === 'closed' ? new Date() : current.caseRow.closedAt,
           updatedAt: new Date(),
         })
         .where(and(eq(cases.id, input.caseId), eq(cases.state, current.caseRow.state)))

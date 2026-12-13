@@ -1,9 +1,16 @@
-import { and, asc, eq } from 'drizzle-orm';
-import { ConflictError, type EngineeringTicketRecord } from '@resolveai/shared';
+import { and, asc, eq, inArray } from 'drizzle-orm';
+import {
+  ConflictError,
+  NotFoundError,
+  type EngineeringTicketRecord,
+  type TicketStatus,
+  type UserRole,
+} from '@resolveai/shared';
 import type { DatabaseClient } from '../client.js';
-import { approvals, auditEvents, ticketDependencies, tickets } from '../schema/index.js';
+import { approvals, auditEvents, cases, ticketDependencies, tickets } from '../schema/index.js';
 import { notifyCaseUpdated } from './case-events.repository.js';
 import { ConflictsRepository } from './conflicts.repository.js';
+import { NotificationsRepository } from './notifications.repository.js';
 
 export class TicketsRepository {
   private readonly conflictsRepo: ConflictsRepository;
@@ -133,7 +140,97 @@ export class TicketsRepository {
       acceptanceCriteria: t.acceptanceCriteria,
       dependsOnTicketIds: depMap.get(t.id) ?? [],
       approvalId: t.approvalId,
+      blockerReason: t.blockerReason,
+      assignee: t.assignee,
       createdAt: t.createdAt.toISOString(),
     }));
+  }
+
+  async updateTicketStatus(input: {
+    caseId: string;
+    ticketId: string;
+    status: TicketStatus;
+    blockerReason?: string | null;
+    assignee?: string | null;
+    actorId: string;
+    actorRole: UserRole;
+    requestId?: string | null;
+  }): Promise<EngineeringTicketRecord> {
+    const existingList = await this.listEngineeringTickets(input.caseId);
+    const target = existingList.find((t) => t.id === input.ticketId);
+    if (!target) throw new NotFoundError('Engineering ticket not found');
+
+    if (target.approvalId) {
+      const [approval] = await this.db
+        .select()
+        .from(approvals)
+        .where(eq(approvals.id, target.approvalId))
+        .limit(1);
+      if (approval && approval.status !== 'approved') {
+        throw new ConflictError('Ticket cannot advance while linked approval is not approved');
+      }
+    }
+
+    if (input.status === 'done' && target.dependsOnTicketIds.length > 0) {
+      const deps = await this.db
+        .select()
+        .from(tickets)
+        .where(inArray(tickets.id, target.dependsOnTicketIds));
+      const unfinished = deps.find((d) => d.status !== 'done');
+      if (unfinished) {
+        throw new ConflictError(`Blocked by unfinished dependency ticket: ${unfinished.title}`);
+      }
+    }
+
+    const nextBlocker =
+      input.status === 'blocked'
+        ? (input.blockerReason ?? target.blockerReason ?? 'Blocked awaiting dependency')
+        : null;
+
+    const [updated] = await this.db
+      .update(tickets)
+      .set({
+        status: input.status,
+        blockerReason: nextBlocker,
+        assignee: input.assignee !== undefined ? input.assignee : target.assignee ?? null,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(tickets.id, input.ticketId), eq(tickets.caseId, input.caseId)))
+      .returning();
+
+    if (!updated) throw new NotFoundError('Engineering ticket not found');
+
+    await this.db.insert(auditEvents).values({
+      caseId: input.caseId,
+      actorId: input.actorId,
+      actorRole: input.actorRole,
+      eventType: 'ticket.status_updated',
+      entityType: 'ticket',
+      entityId: updated.id,
+      payload: { fromStatus: target.status, toStatus: updated.status, blockerReason: nextBlocker },
+      requestId: input.requestId ?? null,
+    });
+
+    const [caseRow] = await this.db.select().from(cases).where(eq(cases.id, input.caseId)).limit(1);
+    if (caseRow && (updated.status === 'done' || updated.status === 'blocked')) {
+      const notificationsRepo = new NotificationsRepository(this.db);
+      await notificationsRepo.createIfAbsent({
+        caseId: input.caseId,
+        userId: caseRow.requesterId,
+        targetRole: 'requester',
+        notificationType: 'requester_update',
+        title: `Ticket update on ${caseRow.caseNumber}: ${updated.title}`,
+        body: `Status changed to ${updated.status}${nextBlocker ? ` (${nextBlocker})` : ''}.`,
+        idempotencyKey: `notif:ticket:${updated.id}:${updated.status}:${updated.updatedAt.getTime()}`,
+      });
+    }
+
+    await notifyCaseUpdated(this.db, input.caseId);
+    return {
+      ...target,
+      status: updated.status,
+      blockerReason: updated.blockerReason,
+      assignee: updated.assignee,
+    };
   }
 }

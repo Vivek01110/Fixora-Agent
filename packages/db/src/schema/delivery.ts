@@ -91,6 +91,7 @@ export const tickets = pgTable(
     status: text('status').notNull().default('open'),
     acceptanceCriteria: jsonb('acceptance_criteria').$type<string[]>().notNull().default([]),
     approvalId: uuid('approval_id').references(() => approvals.id, { onDelete: 'restrict' }),
+    blockerReason: text('blocker_reason'),
     assignee: text('assignee'),
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -118,16 +119,41 @@ export const followUps = pgTable(
     caseId: uuid('case_id')
       .notNull()
       .references(() => cases.id, { onDelete: 'cascade' }),
+    followUpType: text('follow_up_type').notNull().default('requester_update'),
+    idempotencyKey: text('idempotency_key'),
     targetRole: text('target_role').notNull(),
     targetUserId: uuid('target_user_id').references(() => users.id, { onDelete: 'set null' }),
     channel: text('channel').notNull().default('in_app'),
     prompt: text('prompt').notNull(),
     status: text('status').notNull().default('pending'),
+    attemptCount: integer('attempt_count').notNull().default(1),
+    maxAttempts: integer('max_attempts').notNull().default(2),
     dueAt: timestamp('due_at', { withTimezone: true }),
+    escalatedAt: timestamp('escalated_at', { withTimezone: true }),
     completedAt: timestamp('completed_at', { withTimezone: true }),
+    metadata: jsonb('metadata').$type<Record<string, unknown>>().notNull().default({}),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index('idx_follow_ups_case_status').on(table.caseId, table.status)],
+);
+
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    caseId: uuid('case_id')
+      .notNull()
+      .references(() => cases.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    targetRole: text('target_role').notNull(),
+    notificationType: text('notification_type').notNull(),
+    title: text('title').notNull(),
+    body: text('body').notNull(),
+    idempotencyKey: text('idempotency_key').notNull().unique(),
+    readAt: timestamp('read_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('idx_notifications_user_case').on(table.userId, table.caseId)],
 );
 
 export const caseConflicts = pgTable(

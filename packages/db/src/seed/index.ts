@@ -2,6 +2,7 @@ import argon2 from 'argon2';
 import { createLogger, dbEnvSchema, parseEnv, type UserRole } from '@resolveai/shared';
 import { createDatabaseConnection } from '../client.js';
 import { CasesRepository } from '../repositories/cases.repository.js';
+import { KnowledgeRepository } from '../repositories/knowledge.repository.js';
 import { UsersRepository } from '../repositories/users.repository.js';
 
 interface SeedUserSpec {
@@ -83,6 +84,30 @@ export async function runSeed(): Promise<void> {
         });
         logger.info({ case_id: firstCase.id, case_number: firstCase.caseNumber }, 'seed_case_ready');
       }
+    }
+
+    const knowledgeRepo = new KnowledgeRepository(connection.db);
+    const existingKnowledge = await knowledgeRepo.searchHybrid('calling window 7 PM compliance', 2);
+    if (existingKnowledge.hits.length === 0) {
+      await knowledgeRepo.upsertItem({
+        sourceType: 'business_rule',
+        sourceId: 'rule-calling-window',
+        source: 'resolveai-sandbox/docs/business-rules.md',
+        title: 'Recovery Calling Window Compliance Rule (8 AM - 7 PM IST)',
+        content:
+          'Automated recovery calling is strictly allowed between 08:00 and 19:00 IST. Blocking calls after 19:00 IST is an intentional compliance policy, whereas blocking calls before 19:00 IST due to UTC vs IST comparison is a timezone defect.',
+        isApproved: true,
+      });
+      await knowledgeRepo.upsertItem({
+        sourceType: 'product_doc',
+        sourceId: 'doc-collections-dashboard',
+        source: 'resolveai-sandbox/docs/collections-dashboard.md',
+        title: 'Collection Dashboard & Finance Net Settled Reporting',
+        content:
+          'Collection dashboard counts cleared and net settled payments per IST business day. Retried failed attempts must never be double-counted.',
+        isApproved: true,
+      });
+      logger.info('seed_knowledge_ready');
     }
   } finally {
     await connection.close();

@@ -1,4 +1,5 @@
 import {
+  type AnyPgColumn,
   boolean,
   index,
   jsonb,
@@ -34,6 +35,14 @@ export const cases = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'restrict' }),
     assigneeId: uuid('assignee_id').references(() => users.id, { onDelete: 'set null' }),
+    duplicateOfCaseId: uuid('duplicate_of_case_id').references((): AnyPgColumn => cases.id, {
+      onDelete: 'set null',
+    }),
+    duplicateMatchEvidence: jsonb('duplicate_match_evidence')
+      .$type<string[]>()
+      .notNull()
+      .default([]),
+    closedAt: timestamp('closed_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

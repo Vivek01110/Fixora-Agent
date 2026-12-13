@@ -7,9 +7,10 @@ import {
   type UserRole,
 } from '@resolveai/shared';
 import type { DatabaseClient } from '../client.js';
-import { approvals, auditEvents } from '../schema/index.js';
+import { approvals, auditEvents, prdVersions } from '../schema/index.js';
 import { notifyCaseUpdated } from './case-events.repository.js';
 import { ConflictsRepository } from './conflicts.repository.js';
+import { KnowledgeRepository } from './knowledge.repository.js';
 
 function mapApprovalRow(r: typeof approvals.$inferSelect): ApprovalRecord {
   return {
@@ -128,6 +129,25 @@ export class ApprovalsRepository {
 
       return row;
     });
+
+    if (input.action === 'approve' && updated.targetType === 'prd_version') {
+      const [prd] = await this.db
+        .select()
+        .from(prdVersions)
+        .where(eq(prdVersions.id, updated.targetId))
+        .limit(1);
+      if (prd) {
+        const knowledgeRepo = new KnowledgeRepository(this.db);
+        await knowledgeRepo.upsertItem({
+          sourceType: 'prd',
+          sourceId: prd.id,
+          source: `prd:${input.caseId}:v${prd.version}`,
+          title: prd.title,
+          content: prd.contentMd,
+          isApproved: true,
+        });
+      }
+    }
 
     await notifyCaseUpdated(this.db, input.caseId);
     return mapApprovalRow(updated);

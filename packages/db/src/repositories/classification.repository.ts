@@ -1,8 +1,9 @@
 import { and, desc, eq } from 'drizzle-orm';
 import type { CaseClassification, UserRole } from '@resolveai/shared';
 import type { DatabaseClient } from '../client.js';
-import { auditEvents, classifications, decisions, feedback } from '../schema/index.js';
+import { auditEvents, cases, classifications, decisions, feedback } from '../schema/index.js';
 import { notifyCaseUpdated } from './case-events.repository.js';
+import { KnowledgeRepository } from './knowledge.repository.js';
 
 export interface RecordClassificationInput {
   caseId: string;
@@ -114,6 +115,19 @@ export async function recordClassificationEntry(
 
     return nextClass;
   });
+
+  if (input.overrideFeedback) {
+    const [caseRow] = await db.select().from(cases).where(eq(cases.id, input.caseId)).limit(1);
+    const knowledgeRepo = new KnowledgeRepository(db);
+    await knowledgeRepo.upsertItem({
+      sourceType: 'human_correction',
+      sourceId: created.id,
+      source: `override:${caseRow?.caseNumber ?? input.caseId}`,
+      title: `Human override to ${input.category}: ${caseRow?.title ?? input.caseId}`,
+      content: `${caseRow?.description ?? ''}\nCorrected label: ${input.category}. Reason: ${input.overrideFeedback.reason}`,
+      isApproved: true,
+    });
+  }
 
   await notifyCaseUpdated(db, input.caseId);
   return created;
