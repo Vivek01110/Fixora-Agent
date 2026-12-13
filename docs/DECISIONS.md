@@ -77,3 +77,13 @@ This log records technical choices, trade-offs, and rejected alternatives across
 - **Rejected Options**:
   - *Hardcoding a single LLM vendor SDK*: hinders swapping small/strong providers by env.
   - *Adding Redis Pub/Sub for SSE*: violates the no-Redis stack constraint when PostgreSQL `LISTEN/NOTIFY` works across `worker` and `api` with zero extra infrastructure.
+
+---
+
+## ADR-010: Single-Chokepoint ToolGateway, Read-Only Sandbox Guards & PII Redaction (Phase 4)
+
+- **Context**: Autonomous investigation requires inspecting sandbox logs, docs, config, code, GET APIs, and Postgres rows without leaking PII, executing writes, exhausting token/call budgets, or obeying prompt-injection strings embedded in external data.
+- **Decision**: Route every tool invocation through `ToolGateway` (`allow` / `require_approval` / `deny`, per-case call & token budgets, recursive phone/email/name redaction, and mandatory `tool_calls` + `audit_events` logging), enforce path boundaries in `resolveSafeSandboxPath`, restrict `query_database` to a single `SELECT` inside `BEGIN READ ONLY` on `sandbox_reader`, wrap all tool outputs in `<untrusted_data>`, and protect compliance rules in code so `investigate.node` can only explain them or open an `approvals` change request.
+- **Rejected Options**:
+  - *Allowing direct tool execution from nodes without a central gateway*: risks bypassing budget, redaction, or audit logging.
+  - *Relying solely on system prompts to prevent writes or compliance rule edits*: violates Agent Rule #1 (*"The model proposes; code decides"*).
