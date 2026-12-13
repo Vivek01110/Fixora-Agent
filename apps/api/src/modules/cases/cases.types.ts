@@ -1,4 +1,6 @@
 import type {
+  ApprovalAction,
+  ApprovalRecord,
   CaseClassification,
   CaseDetailResponse,
   CaseFileSummary,
@@ -6,7 +8,10 @@ import type {
   CaseState,
   CaseSummary,
   ClassificationRecord,
+  EngineeringTicketRecord,
+  PrdVersionRecord,
   RunCaseAgentPayload,
+  StakeholderConflictRecord,
   TimelineItem,
   ToolCallRecord,
   UserRole,
@@ -39,6 +44,28 @@ export interface CaseAgentArtifactsStore {
   listAllMessages: (caseId: string) => Promise<CaseDetailResponse['messages']>;
   listClassifications: (caseId: string) => Promise<ClassificationRecord[]>;
   listToolCalls?: (caseId: string) => Promise<ToolCallRecord[]>;
+  listPrdVersions?: (caseId: string) => Promise<PrdVersionRecord[]>;
+  listConflicts?: (caseId: string) => Promise<StakeholderConflictRecord[]>;
+  countOpenConflicts?: (caseId: string) => Promise<number>;
+  resolveConflict?: (input: {
+    caseId: string;
+    conflictId: string;
+    resolutionOutcome: string;
+    actorId: string;
+    actorRole: UserRole;
+    requestId?: string | null;
+  }) => Promise<void>;
+  listApprovals?: (caseId: string) => Promise<ApprovalRecord[]>;
+  decideApproval?: (input: {
+    caseId: string;
+    approvalId: string;
+    action: ApprovalAction;
+    comment: string;
+    actorId: string;
+    actorRole: UserRole;
+    requestId?: string | null;
+  }) => Promise<ApprovalRecord>;
+  listEngineeringTickets?: (caseId: string) => Promise<EngineeringTicketRecord[]>;
   appendMessage: (input: {
     caseId: string;
     senderId: string;

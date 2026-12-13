@@ -12,6 +12,8 @@ import { requestLoggerMiddleware } from './middleware/request-logger.js';
 import { createAuthController } from './modules/auth/auth.controller.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { AuthService, type AuthAuditWriter, type AuthUsersStore } from './modules/auth/auth.service.js';
+import { createCasesPmController } from './modules/cases/cases-pm.controller.js';
+import { CasesPmService } from './modules/cases/cases-pm.service.js';
 import { createCasesController, type SubscribeCaseUpdatesFn } from './modules/cases/cases.controller.js';
 import { createCasesRouter } from './modules/cases/cases.routes.js';
 import {
@@ -96,7 +98,9 @@ export function createApp(options: CreateAppOptions): Express {
   if (casesStore) {
     const casesService = new CasesService(casesStore, caseArtifactsStore, enqueueCaseAgent);
     const casesController = createCasesController(casesService, subscribeCaseUpdates);
-    v1Router.use(createCasesRouter(casesController, authenticate));
+    const pmService = new CasesPmService(casesService, caseArtifactsStore, enqueueCaseAgent);
+    const pmController = createCasesPmController(pmService);
+    v1Router.use(createCasesRouter(casesController, authenticate, pmController));
   }
 
   if (extraApiRoutes) {

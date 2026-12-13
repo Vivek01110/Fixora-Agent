@@ -70,7 +70,17 @@ export class CasesService {
 
   async getCaseDetail(actor: AuthenticatedActor, caseId: string): Promise<CaseDetailResponse> {
     const found = await this.assertCaseAccess(actor, caseId);
-    const [timeline, caseFile, classifications, messages, toolCalls] = await Promise.all([
+    const [
+      timeline,
+      caseFile,
+      classifications,
+      messages,
+      toolCalls,
+      prdVersions,
+      conflicts,
+      approvals,
+      tickets,
+    ] = await Promise.all([
       this.casesStore.getTimeline(caseId),
       this.artifactsStore
         ? this.artifactsStore.buildCaseFile(caseId)
@@ -79,6 +89,18 @@ export class CasesService {
       this.artifactsStore ? this.artifactsStore.listAllMessages(caseId) : Promise.resolve([]),
       this.artifactsStore?.listToolCalls
         ? this.artifactsStore.listToolCalls(caseId)
+        : Promise.resolve([]),
+      this.artifactsStore?.listPrdVersions
+        ? this.artifactsStore.listPrdVersions(caseId)
+        : Promise.resolve([]),
+      this.artifactsStore?.listConflicts
+        ? this.artifactsStore.listConflicts(caseId)
+        : Promise.resolve([]),
+      this.artifactsStore?.listApprovals
+        ? this.artifactsStore.listApprovals(caseId)
+        : Promise.resolve([]),
+      this.artifactsStore?.listEngineeringTickets
+        ? this.artifactsStore.listEngineeringTickets(caseId)
         : Promise.resolve([]),
     ]);
 
@@ -94,6 +116,10 @@ export class CasesService {
       classifications,
       messages,
       toolCalls,
+      prdVersions,
+      conflicts,
+      approvals,
+      tickets,
     });
   }
 

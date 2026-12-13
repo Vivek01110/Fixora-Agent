@@ -6,10 +6,14 @@ import {
 } from '@resolveai/agent';
 import {
   AgentArtifactsRepository,
+  ApprovalsRepository,
   CaseFileRepository,
   CasesRepository,
+  ConflictsRepository,
   InvestigationRepository,
   notifyCaseUpdated,
+  PrdRepository,
+  TicketsRepository,
   type DatabaseClient,
 } from '@resolveai/db';
 import {
@@ -32,6 +36,10 @@ export function createDbAgentPersistence(db: DatabaseClient): AgentPersistenceAd
   const artifactsRepo = new AgentArtifactsRepository(db);
   const casesRepo = new CasesRepository(db);
   const investigationRepo = new InvestigationRepository(db);
+  const prdRepo = new PrdRepository(db);
+  const conflictsRepo = new ConflictsRepository(db);
+  const approvalsRepo = new ApprovalsRepository(db);
+  const ticketsRepo = new TicketsRepository(db);
 
   return {
     buildCaseFile: (caseId, recentLimit) => caseFileRepo.buildCaseFile(caseId, recentLimit),
@@ -51,6 +59,12 @@ export function createDbAgentPersistence(db: DatabaseClient): AgentPersistenceAd
     recordTicket: (input) => investigationRepo.recordTicket(input),
     recordEscalationReport: (report, requestId) =>
       investigationRepo.recordEscalationReport(report, requestId),
+    savePrdVersion: (input) => prdRepo.savePrdVersion(input),
+    recordConflicts: (caseId, items, requestId) =>
+      conflictsRepo.recordConflicts(caseId, items, requestId),
+    countOpenConflicts: (caseId) => conflictsRepo.countOpenConflicts(caseId),
+    createPendingApproval: (input) => approvalsRepo.createPendingApproval(input),
+    createApprovedEngineeringTickets: (input) => ticketsRepo.createApprovedEngineeringTickets(input),
     appendAgentMessage: (input) =>
       artifactsRepo.appendMessage({
         caseId: input.caseId,
@@ -89,12 +103,14 @@ export async function handleRunCaseAgentJob(
   const finalState = await invokeCaseAgentThread(graph, {
     caseId: payload.caseId,
     trigger: payload.trigger,
+    approvalResume: payload.approvalResume,
     requestId: payload.requestId ?? null,
   });
   log.info(
     {
       classification: finalState.classificationOutput?.label ?? null,
       next_action: finalState.investigationOutput?.nextAction ?? null,
+      prd_version: finalState.pmOutput?.prdVersion.version ?? null,
       sufficient: finalState.intakeOutput?.isSufficient ?? null,
     },
     'run_case_agent_completed',

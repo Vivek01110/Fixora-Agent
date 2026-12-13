@@ -1,12 +1,16 @@
 import PgBoss from 'pg-boss';
 import {
   AgentArtifactsRepository,
+  ApprovalsRepository,
   AuditEventsRepository,
   CaseFileRepository,
   CasesRepository,
   checkDatabaseHealth,
+  ConflictsRepository,
   createDatabaseConnection,
+  PrdRepository,
   subscribeCaseUpdates,
+  TicketsRepository,
   ToolCallsRepository,
   UsersRepository,
 } from '@resolveai/db';
@@ -33,12 +37,23 @@ async function startServer(): Promise<void> {
   const caseFileRepo = new CaseFileRepository(dbConnection.db);
   const artifactsRepo = new AgentArtifactsRepository(dbConnection.db);
   const toolCallsRepo = new ToolCallsRepository(dbConnection.db);
+  const prdRepo = new PrdRepository(dbConnection.db);
+  const conflictsRepo = new ConflictsRepository(dbConnection.db);
+  const approvalsRepo = new ApprovalsRepository(dbConnection.db);
+  const ticketsRepo = new TicketsRepository(dbConnection.db);
 
   const caseArtifactsStore: CaseAgentArtifactsStore = {
     buildCaseFile: (caseId) => caseFileRepo.buildCaseFile(caseId),
     listAllMessages: (caseId) => caseFileRepo.listAllMessages(caseId),
     listClassifications: (caseId) => caseFileRepo.listClassifications(caseId),
     listToolCalls: (caseId) => toolCallsRepo.listByCaseId(caseId),
+    listPrdVersions: (caseId) => prdRepo.listPrdVersions(caseId),
+    listConflicts: (caseId) => conflictsRepo.listConflicts(caseId),
+    countOpenConflicts: (caseId) => conflictsRepo.countOpenConflicts(caseId),
+    resolveConflict: (input) => conflictsRepo.resolveConflict(input),
+    listApprovals: (caseId) => approvalsRepo.listApprovals(caseId),
+    decideApproval: (input) => approvalsRepo.decideApproval(input),
+    listEngineeringTickets: (caseId) => ticketsRepo.listEngineeringTickets(caseId),
     appendMessage: (input) => artifactsRepo.appendMessage(input),
     addEvidence: (input) => artifactsRepo.addEvidence(input),
     recordClassification: (input) => artifactsRepo.recordClassification(input),

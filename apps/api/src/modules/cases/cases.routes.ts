@@ -1,10 +1,12 @@
 import { Router, type RequestHandler } from 'express';
-import { requirePermission } from '../../middleware/auth.js';
+import { requirePermission, requireRole } from '../../middleware/auth.js';
+import type { CasesPmController } from './cases-pm.controller.js';
 import type { CasesController } from './cases.controller.js';
 
 export function createCasesRouter(
   controller: CasesController,
   authenticate: RequestHandler,
+  pmController?: CasesPmController,
 ): Router {
   const router = Router();
   router.use('/cases', authenticate);
@@ -20,5 +22,19 @@ export function createCasesRouter(
     controller.overrideClassification,
   );
   router.post('/cases/:id/transitions', requirePermission('cases:transition'), controller.transition);
+
+  if (pmController) {
+    router.post(
+      '/cases/:id/conflicts/:conflictId/resolve',
+      requireRole('product_manager', 'approver', 'admin'),
+      pmController.resolveConflict,
+    );
+    router.post(
+      '/cases/:id/approvals/:approvalId/decide',
+      requirePermission('approvals:decide'),
+      pmController.decideApproval,
+    );
+  }
+
   return router;
 }
