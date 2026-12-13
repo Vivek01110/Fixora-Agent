@@ -55,6 +55,7 @@ export class CasesService {
       description: input.description,
       priority: input.priority,
       requesterId: actor.userId,
+      requesterName: actor.name,
       requesterRole: actor.role,
       requestId,
     });
@@ -70,11 +71,9 @@ export class CasesService {
 
   async getCaseDetail(actor: AuthenticatedActor, caseId: string): Promise<CaseDetailResponse> {
     const found = await this.assertCaseAccess(actor, caseId);
+    const isStaff = hasPermission(actor.role, 'cases:read_all');
     const [
-      timeline,
-      caseFile,
-      classifications,
-      messages,
+      bundle,
       toolCalls,
       prdVersions,
       conflicts,
@@ -85,22 +84,33 @@ export class CasesService {
       duplicateLink,
       proposals,
     ] = await Promise.all([
-      this.casesStore.getTimeline(caseId),
-      this.artifactsStore
-        ? this.artifactsStore.buildCaseFile(caseId)
-        : Promise.resolve(buildEmptyCaseFile(found)),
-      this.artifactsStore ? this.artifactsStore.listClassifications(caseId) : Promise.resolve([]),
-      this.artifactsStore ? this.artifactsStore.listAllMessages(caseId) : Promise.resolve([]),
-      this.artifactsStore?.listToolCalls?.(caseId) ?? Promise.resolve([]),
-      this.artifactsStore?.listPrdVersions?.(caseId) ?? Promise.resolve([]),
-      this.artifactsStore?.listConflicts?.(caseId) ?? Promise.resolve([]),
-      this.artifactsStore?.listApprovals?.(caseId) ?? Promise.resolve([]),
-      this.artifactsStore?.listEngineeringTickets?.(caseId) ?? Promise.resolve([]),
-      this.artifactsStore?.listFollowUps?.(caseId) ?? Promise.resolve([]),
+      this.artifactsStore?.fetchCaseDetailBundle
+        ? this.artifactsStore.fetchCaseDetailBundle(caseId)
+        : Promise.all([
+            this.casesStore.getTimeline(caseId),
+            this.artifactsStore
+              ? this.artifactsStore.buildCaseFile(caseId)
+              : Promise.resolve(buildEmptyCaseFile(found)),
+            this.artifactsStore ? this.artifactsStore.listClassifications(caseId) : Promise.resolve([]),
+            this.artifactsStore ? this.artifactsStore.listAllMessages(caseId) : Promise.resolve([]),
+          ]).then(([timeline, caseFile, classifications, messages]) => ({
+            timeline,
+            caseFile,
+            classifications,
+            messages,
+          })),
+      isStaff ? (this.artifactsStore?.listToolCalls?.(caseId) ?? Promise.resolve([])) : Promise.resolve([]),
+      isStaff ? (this.artifactsStore?.listPrdVersions?.(caseId) ?? Promise.resolve([])) : Promise.resolve([]),
+      isStaff ? (this.artifactsStore?.listConflicts?.(caseId) ?? Promise.resolve([])) : Promise.resolve([]),
+      isStaff ? (this.artifactsStore?.listApprovals?.(caseId) ?? Promise.resolve([])) : Promise.resolve([]),
+      isStaff ? (this.artifactsStore?.listEngineeringTickets?.(caseId) ?? Promise.resolve([])) : Promise.resolve([]),
+      isStaff ? (this.artifactsStore?.listFollowUps?.(caseId) ?? Promise.resolve([])) : Promise.resolve([]),
       this.artifactsStore?.listNotificationsForCase?.(caseId) ?? Promise.resolve([]),
-      this.artifactsStore?.getDuplicateLink?.(caseId) ?? Promise.resolve(null),
-      this.artifactsStore?.listProposals?.(caseId) ?? Promise.resolve([]),
+      isStaff ? (this.artifactsStore?.getDuplicateLink?.(caseId) ?? Promise.resolve(null)) : Promise.resolve(null),
+      isStaff ? (this.artifactsStore?.listProposals?.(caseId) ?? Promise.resolve([])) : Promise.resolve([]),
     ]);
+
+    const { timeline, caseFile, classifications, messages } = bundle;
 
     const allowedTransitions = hasPermission(actor.role, 'cases:transition')
       ? [...getAllowedNextStates(found.state)]

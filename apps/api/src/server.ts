@@ -7,6 +7,7 @@ import {
   CaseFileRepository,
   CasesRepository,
   checkDatabaseHealth,
+  closeCaseUpdatesListeners,
   ConflictsRepository,
   createDatabaseConnection,
   DuplicatesRepository,
@@ -21,6 +22,7 @@ import {
   ToolCallsRepository,
   UsersRepository,
   VerificationRepository,
+  warmCaseUpdatesListener,
 } from '@resolveai/db';
 import {
   createLogger,
@@ -40,12 +42,19 @@ async function startServer(): Promise<void> {
 
   const boss = new PgBoss({
     connectionString: env.DATABASE_URL,
+    max: 3,
     ssl: env.DATABASE_URL.includes('supabase.') ? { rejectUnauthorized: false } : undefined,
   });
   boss.on('error', (error) => {
     logger.error({ err: error }, 'api_pg_boss_error');
   });
-  await boss.start();
+  await Promise.all([
+    boss.start(),
+    dbConnection.pool.query('SELECT 1'),
+    warmCaseUpdatesListener(env.DATABASE_URL).catch((err: unknown) => {
+      logger.warn({ err }, 'case_updates_listener_warmup_failed');
+    }),
+  ]);
   await boss.createQueue(WORKER_QUEUES.RUN_CASE_AGENT);
 
   const usersStore = new UsersRepository(dbConnection.db);
@@ -71,6 +80,7 @@ async function startServer(): Promise<void> {
     buildCaseFile: (caseId) => caseFileRepo.buildCaseFile(caseId),
     listAllMessages: (caseId) => caseFileRepo.listAllMessages(caseId),
     listClassifications: (caseId) => caseFileRepo.listClassifications(caseId),
+    fetchCaseDetailBundle: (caseId) => caseFileRepo.fetchCaseDetailBundle(caseId),
     listToolCalls: (caseId) => toolCallsRepo.listByCaseId(caseId),
     listPrdVersions: (caseId) => prdRepo.listPrdVersions(caseId),
     listConflicts: (caseId) => conflictsRepo.listConflicts(caseId),
@@ -157,6 +167,7 @@ async function startServer(): Promise<void> {
         logger.error({ err: closeErr }, 'api_server_close_error');
       }
       await boss.stop();
+      await closeCaseUpdatesListeners();
       await dbConnection.close();
       logger.info('api_server_stopped');
       process.exit(closeErr ? 1 : 0);

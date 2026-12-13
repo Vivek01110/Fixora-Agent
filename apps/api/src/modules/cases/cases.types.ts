@@ -29,6 +29,7 @@ export interface CasesStore {
     description: string;
     priority: CasePriority;
     requesterId: string;
+    requesterName?: string;
     requesterRole: UserRole;
     requestId?: string | null;
   }) => Promise<CaseSummary>;
@@ -49,6 +50,12 @@ export interface CaseAgentArtifactsStore {
   buildCaseFile: (caseId: string) => Promise<CaseFileSummary>;
   listAllMessages: (caseId: string) => Promise<CaseDetailResponse['messages']>;
   listClassifications: (caseId: string) => Promise<ClassificationRecord[]>;
+  fetchCaseDetailBundle?: (caseId: string) => Promise<{
+    caseFile: CaseFileSummary;
+    timeline: TimelineItem[];
+    messages: CaseDetailResponse['messages'];
+    classifications: ClassificationRecord[];
+  }>;
   listToolCalls?: (caseId: string) => Promise<ToolCallRecord[]>;
   listPrdVersions?: (caseId: string) => Promise<PrdVersionRecord[]>;
   listConflicts?: (caseId: string) => Promise<StakeholderConflictRecord[]>;
