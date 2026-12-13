@@ -34,6 +34,15 @@ describe('Auth endpoints (login / logout / me)', () => {
         isActive: true,
         createdAt: new Date(),
       },
+      {
+        id: '99999999-9999-4999-8999-999999999999',
+        email: 'admin@resolveai.local',
+        name: 'Alex Admin',
+        passwordHash,
+        role: 'admin',
+        isActive: true,
+        createdAt: new Date(),
+      },
     ];
   });
 
@@ -41,6 +50,28 @@ describe('Auth endpoints (login / logout / me)', () => {
     const usersStore: AuthUsersStore = {
       findByEmail: async (email) => users.find((u) => u.email === email) ?? null,
       findById: async (id) => users.find((u) => u.id === id) ?? null,
+      createUser: async (input) => {
+        const record: AuthUserRecord = {
+          id: `aaaaaaaa-aaaa-4aaa-8aaa-${String(users.length + 1).padStart(12, '0')}`,
+          email: input.email,
+          name: input.name,
+          passwordHash: input.passwordHash,
+          role: input.role,
+          isActive: true,
+          createdAt: new Date(),
+        };
+        users.push(record);
+        return record;
+      },
+      listAll: async () =>
+        users.map((u) => ({
+          id: u.id,
+          email: u.email,
+          name: u.name,
+          role: u.role,
+          isActive: u.isActive,
+          createdAt: u.createdAt.toISOString(),
+        })),
     };
     const auditWriter: AuthAuditWriter = {
       append: async (entry) => {
@@ -89,5 +120,53 @@ describe('Auth endpoints (login / logout / me)', () => {
 
     const meAfterLogout = await agent.get('/api/v1/auth/me');
     expect(meAfterLogout.status).toBe(401);
+  });
+
+  it('allows public requester signup while enforcing admin RBAC for team accounts', async () => {
+    const app = buildAuthApp();
+
+    const signupAgent = request.agent(app);
+    const registerRes = await signupAgent.post('/api/v1/auth/register').send({
+      name: 'New Candidate',
+      email: 'candidate@resolveai.local',
+      password: 'Password!123',
+      role: 'admin', // Ignored by server: public signup is always requester
+    });
+    expect(registerRes.status).toBe(201);
+    expect(registerRes.body.user.role).toBe('requester');
+    expect(registerRes.headers['set-cookie']?.[0]).toContain('HttpOnly');
+
+    const dupRes = await request(app).post('/api/v1/auth/register').send({
+      name: 'Duplicate',
+      email: 'candidate@resolveai.local',
+      password: 'Password!123',
+    });
+    expect(dupRes.status).toBe(409);
+
+    const forbiddenAdmin = await signupAgent.post('/api/v1/users').send({
+      name: 'Attempt Eng',
+      email: 'eng-attempt@resolveai.local',
+      password: 'Password!123',
+      role: 'engineer',
+    });
+    expect(forbiddenAdmin.status).toBe(403);
+
+    const adminAgent = request.agent(app);
+    await adminAgent
+      .post('/api/v1/auth/login')
+      .send({ email: 'admin@resolveai.local', password: 'ResolveAI!123' });
+
+    const createEng = await adminAgent.post('/api/v1/users').send({
+      name: 'Sam Engineer',
+      email: 'sam.eng@resolveai.local',
+      password: 'Password!123',
+      role: 'engineer',
+    });
+    expect(createEng.status).toBe(201);
+    expect(createEng.body.user.role).toBe('engineer');
+
+    const listUsersRes = await adminAgent.get('/api/v1/users');
+    expect(listUsersRes.status).toBe(200);
+    expect(listUsersRes.body.users.length).toBeGreaterThanOrEqual(4);
   });
 });

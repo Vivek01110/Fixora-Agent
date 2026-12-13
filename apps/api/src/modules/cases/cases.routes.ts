@@ -54,6 +54,11 @@ export function createCasesRouter(
       requirePermission('cases:read_own'),
       ownershipController.confirmVerification,
     );
+    router.post(
+      '/cases/:id/agent/run',
+      requirePermission('cases:transition'),
+      ownershipController.runAgentTrigger,
+    );
   }
 
   return router;

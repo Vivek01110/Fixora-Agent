@@ -28,6 +28,7 @@ import { createHealthController } from './modules/health/health.controller.js';
 import { createHealthRouter } from './modules/health/health.routes.js';
 import { HealthService, type CheckDatabaseHealthFn } from './modules/health/health.service.js';
 import { createOwnershipRouter, type OwnershipStore } from './modules/ownership/ownership.routes.js';
+import { createUsersRouter } from './modules/users/users.routes.js';
 
 export interface CreateAppOptions {
   env: ApiEnv;
@@ -98,6 +99,7 @@ export function createApp(options: CreateAppOptions): Express {
     const authService = new AuthService(env, usersStore, auditWriter);
     const authController = createAuthController(env, authService);
     v1Router.use(createAuthRouter(authController, authenticate));
+    v1Router.use(createUsersRouter(authService, authenticate));
   }
 
   if (casesStore) {

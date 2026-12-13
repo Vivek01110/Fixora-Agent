@@ -1,10 +1,14 @@
 import argon2 from 'argon2';
 import jwt from 'jsonwebtoken';
 import {
+  ConflictError,
+  ForbiddenError,
   UnauthorizedError,
+  type AdminCreateUserRequest,
   type ApiEnv,
   type AuthTokenPayload,
   type LoginRequest,
+  type RegisterRequest,
   type UserPublic,
   type UserRole,
 } from '@resolveai/shared';
@@ -22,6 +26,13 @@ export interface AuthUserRecord {
 export interface AuthUsersStore {
   findByEmail: (email: string) => Promise<AuthUserRecord | null>;
   findById: (id: string) => Promise<AuthUserRecord | null>;
+  createUser?: (input: {
+    email: string;
+    name: string;
+    passwordHash: string;
+    role: UserRole;
+  }) => Promise<AuthUserRecord>;
+  listAll?: () => Promise<UserPublic[]>;
 }
 
 export interface AuthAuditWriter {
@@ -99,5 +110,89 @@ export class AuthService {
       throw new UnauthorizedError('Authenticated user is no longer active');
     }
     return mapUserPublic(user);
+  }
+
+  /**
+   * Public account registration: strictly assigns `requester` role in code so
+   * callers cannot self-escalate privileges.
+   */
+  async register(
+    input: RegisterRequest,
+    requestId: string,
+  ): Promise<{ user: UserPublic; token: string }> {
+    const created = await this.createAccountWithRole(
+      { ...input, role: 'requester' },
+      null,
+      'requester',
+      'auth.register',
+      requestId,
+    );
+    const payload: AuthTokenPayload = {
+      sub: created.id,
+      email: created.email,
+      role: created.role,
+      name: created.name,
+    };
+    const token = jwt.sign(payload, this.env.JWT_SECRET, {
+      expiresIn: this.env.JWT_EXPIRES_IN as jwt.SignOptions['expiresIn'],
+    });
+    return { user: mapUserPublic(created), token };
+  }
+
+  async createUserByAdmin(
+    actor: { userId: string; role: UserRole },
+    input: AdminCreateUserRequest,
+    requestId: string,
+  ): Promise<UserPublic> {
+    if (actor.role !== 'admin') {
+      throw new ForbiddenError('Only admins can provision role accounts');
+    }
+    const created = await this.createAccountWithRole(
+      input,
+      actor.userId,
+      actor.role,
+      'users.created',
+      requestId,
+    );
+    return mapUserPublic(created);
+  }
+
+  async listUsers(): Promise<UserPublic[]> {
+    if (!this.usersStore.listAll) {
+      return [];
+    }
+    return this.usersStore.listAll();
+  }
+
+  private async createAccountWithRole(
+    input: { name: string; email: string; password: string; role: UserRole },
+    actorId: string | null,
+    actorRole: string,
+    eventType: string,
+    requestId: string,
+  ): Promise<AuthUserRecord> {
+    if (!this.usersStore.createUser) {
+      throw new Error('User creation store not configured');
+    }
+    const existing = await this.usersStore.findByEmail(input.email.toLowerCase());
+    if (existing) {
+      throw new ConflictError('An account with this email already exists');
+    }
+    const passwordHash = await argon2.hash(input.password, { type: argon2.argon2id });
+    const created = await this.usersStore.createUser({
+      email: input.email.toLowerCase(),
+      name: input.name,
+      passwordHash,
+      role: input.role,
+    });
+    await this.auditWriter.append({
+      actorId: actorId ?? created.id,
+      actorRole,
+      eventType,
+      entityType: 'user',
+      entityId: created.id,
+      requestId,
+    });
+    return created;
   }
 }

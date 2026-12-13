@@ -59,7 +59,11 @@ export const investigationConclusionModelOutputSchema = z.object({
   confidence: z.number().min(0).max(1),
   nextAction: investigationNextActionSchema,
   complianceRuleDetected: z.boolean(),
-  changeRequestSummary: z.string().optional(),
+  changeRequestSummary: z
+    .string()
+    .nullable()
+    .optional()
+    .transform((v) => v ?? undefined),
 });
 
 export type ToolPolicyDecision = z.infer<typeof toolPolicyDecisionSchema>;

@@ -43,7 +43,7 @@ function mapKnowledgeRow(r: {
 }
 
 export class KnowledgeRepository {
-  constructor(private readonly db: DatabaseClient) {}
+  constructor(private readonly db: DatabaseClient) { }
 
   async upsertItem(input: {
     sourceType: KnowledgeSourceType;

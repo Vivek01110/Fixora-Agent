@@ -136,22 +136,31 @@ export function createCasesController(
           res.write(': keepalive\n\n');
         }, 25_000);
 
+        let closed = false;
         let unsubscribe: (() => Promise<void>) | undefined;
-        if (subscribeCaseUpdates) {
-          unsubscribe = await subscribeCaseUpdates(id, () => {
-            res.write(
-              `event: case_updated\ndata: ${JSON.stringify({ caseId: id, at: new Date().toISOString() })}\n\n`,
-            );
-          });
-        }
-
         req.on('close', () => {
+          closed = true;
           clearInterval(heartbeat);
           if (unsubscribe) {
             void unsubscribe();
           }
           res.end();
         });
+
+        if (subscribeCaseUpdates) {
+          const unsub = await subscribeCaseUpdates(id, () => {
+            if (!closed) {
+              res.write(
+                `event: case_updated\ndata: ${JSON.stringify({ caseId: id, at: new Date().toISOString() })}\n\n`,
+              );
+            }
+          });
+          if (closed) {
+            void unsub();
+          } else {
+            unsubscribe = unsub;
+          }
+        }
       } catch (error) {
         next(error);
       }

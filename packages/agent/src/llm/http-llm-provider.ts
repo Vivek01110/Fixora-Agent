@@ -12,7 +12,7 @@ interface AnthropicResponse {
 }
 
 interface GeminiResponse {
-  candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
   usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
 }
 
@@ -69,8 +69,14 @@ export function createHttpLlmTransport(
         });
         if (!res.ok) throw new Error(`Gemini API error: ${res.status}`);
         const json = (await res.json()) as GeminiResponse;
+        const parts = json.candidates?.[0]?.content?.parts ?? [];
+        const answerText =
+          parts
+            .filter((part) => !part.thought && typeof part.text === 'string')
+            .map((part) => part.text ?? '')
+            .join('') || '{}';
         return {
-          rawText: json.candidates?.[0]?.content?.parts?.[0]?.text ?? '{}',
+          rawText: answerText,
           inputTokens: json.usageMetadata?.promptTokenCount ?? 0,
           outputTokens: json.usageMetadata?.candidatesTokenCount ?? 0,
         };

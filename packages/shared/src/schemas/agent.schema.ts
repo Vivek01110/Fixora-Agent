@@ -115,7 +115,9 @@ export const intakeModelOutputSchema = z.object({
       source: z.string().min(1),
     }),
   ),
-  questions: z.array(z.string().min(5)).max(2),
+  questions: z
+    .array(z.string().min(5))
+    .transform((items) => items.slice(0, 2)),
   isSufficient: z.boolean(),
   agentReply: z.string().min(5),
 });

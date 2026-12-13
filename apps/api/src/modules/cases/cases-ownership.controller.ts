@@ -5,6 +5,7 @@ import {
   caseIdParamSchema,
   confirmVerificationRequestSchema,
   ticketIdParamSchema,
+  triggerAgentActionRequestSchema,
   unlinkDuplicateRequestSchema,
   updateTicketStatusRequestSchema,
 } from './cases.schema.js';
@@ -13,6 +14,7 @@ export interface CasesOwnershipController {
   updateTicketStatus: (req: Request, res: Response, next: NextFunction) => Promise<void>;
   unlinkDuplicate: (req: Request, res: Response, next: NextFunction) => Promise<void>;
   confirmVerification: (req: Request, res: Response, next: NextFunction) => Promise<void>;
+  runAgentTrigger: (req: Request, res: Response, next: NextFunction) => Promise<void>;
 }
 
 export function createCasesOwnershipController(
@@ -53,6 +55,19 @@ export function createCasesOwnershipController(
         const requestId = req.context?.requestId ?? 'unknown';
         const updated = await service.confirmVerification(req.auth, id, body, requestId);
         res.status(HTTP_STATUS.OK).json({ case: updated });
+      } catch (error) {
+        next(error);
+      }
+    },
+
+    runAgentTrigger: async (req, res, next) => {
+      try {
+        if (!req.auth) throw new UnauthorizedError('Authentication required');
+        const { id } = caseIdParamSchema.parse(req.params);
+        const body = triggerAgentActionRequestSchema.parse(req.body);
+        const requestId = req.context?.requestId ?? 'unknown';
+        await service.runAgentTrigger(req.auth, id, body.trigger, requestId);
+        res.status(HTTP_STATUS.OK).json({ queued: true, trigger: body.trigger });
       } catch (error) {
         next(error);
       }

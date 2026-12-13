@@ -4,6 +4,7 @@ import {
   type CaseSummary,
   type ConfirmVerificationRequest,
   type EngineeringTicketRecord,
+  type RunCaseAgentPayload,
   type UnlinkDuplicateRequest,
   type UpdateTicketStatusRequest,
 } from '@resolveai/shared';
@@ -101,5 +102,18 @@ export class CasesOwnershipService {
       await this.enqueueCaseAgent?.({ caseId, trigger: 'evidence', requestId });
     }
     return updated;
+  }
+
+  async runAgentTrigger(
+    actor: AuthenticatedActor,
+    caseId: string,
+    trigger: RunCaseAgentPayload['trigger'],
+    requestId: string,
+  ): Promise<void> {
+    if (!hasPermission(actor.role, 'cases:transition')) {
+      throw new ForbiddenError('Role is not permitted to trigger agent workflows directly');
+    }
+    await this.casesService.assertCaseAccess(actor, caseId);
+    await this.enqueueCaseAgent?.({ caseId, trigger, requestId });
   }
 }

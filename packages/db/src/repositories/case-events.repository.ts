@@ -20,7 +20,12 @@ export async function subscribeCaseUpdates(
   caseId: string,
   onUpdate: () => void,
 ): Promise<() => Promise<void>> {
-  const client = new Client({ connectionString });
+  const useSupabaseSsl =
+    connectionString.includes('supabase.') && !connectionString.includes('sslmode=');
+  const client = new Client({
+    connectionString,
+    ssl: useSupabaseSsl ? { rejectUnauthorized: false } : undefined,
+  });
   await client.connect();
 
   client.on('notification', (msg) => {

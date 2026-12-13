@@ -1,5 +1,3 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import { z } from 'zod';
 
 const nodeEnvSchema = z.enum(['development', 'test', 'production']).default('development');
@@ -79,10 +77,23 @@ export type FixRunnerEnv = z.infer<typeof fixRunnerEnvSchema>;
 export type WorkerEnv = z.infer<typeof workerEnvSchema>;
 
 export function loadRootEnvIfNeeded(): void {
-  if (process.env.DATABASE_URL) return;
+  if (typeof process === 'undefined' || process.env.DATABASE_URL) return;
+  const builtin = (
+    process as unknown as {
+      getBuiltinModule?: (name: string) => Record<string, (...args: string[]) => unknown> | undefined;
+    }
+  ).getBuiltinModule;
+  const fsMod = builtin?.('node:fs') as
+    | { existsSync: (p: string) => boolean }
+    | undefined;
+  const pathMod = builtin?.('node:path') as
+    | { resolve: (...paths: string[]) => string }
+    | undefined;
+  if (!fsMod || !pathMod) return;
+
   for (const rel of ['.env', '../.env', '../../.env']) {
-    const candidate = path.resolve(process.cwd(), rel);
-    if (fs.existsSync(candidate)) {
+    const candidate = pathMod.resolve(process.cwd(), rel);
+    if (fsMod.existsSync(candidate)) {
       process.loadEnvFile(candidate);
       return;
     }
