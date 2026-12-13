@@ -5,11 +5,30 @@ import {
   type UseMutationResult,
   type UseQueryResult,
 } from '@tanstack/react-query';
-import type { AuthSessionResponse, LoginRequest } from '@resolveai/shared';
+import type {
+  AdminCreateUserRequest,
+  AuthSessionResponse,
+  InAppNotificationRecord,
+  LoginRequest,
+  RegisterRequest,
+  UserPublic,
+  UsersListResponse,
+} from '@resolveai/shared';
 import { ApiClientError } from '@/lib/api-client';
-import { fetchCurrentSession, loginWithPassword, logoutSession } from '../api/auth-api';
+import {
+  createTeamUser,
+  fetchCurrentSession,
+  fetchMyNotifications,
+  fetchTeamUsers,
+  loginWithPassword,
+  logoutSession,
+  markNotificationReadApi,
+  registerAccount,
+} from '../api/auth-api';
 
 export const AUTH_QUERY_KEY = ['auth', 'me'] as const;
+export const TEAM_USERS_QUERY_KEY = ['users', 'list'] as const;
+export const MY_NOTIFICATIONS_QUERY_KEY = ['notifications', 'mine'] as const;
 
 export function useCurrentUser(): UseQueryResult<AuthSessionResponse['user'] | null, Error> {
   return useQuery({
@@ -36,6 +55,18 @@ export function useLogin(): UseMutationResult<AuthSessionResponse, Error, LoginR
     mutationFn: loginWithPassword,
     onSuccess: (data) => {
       queryClient.setQueryData(AUTH_QUERY_KEY, data.user);
+      void queryClient.invalidateQueries({ queryKey: MY_NOTIFICATIONS_QUERY_KEY });
+    },
+  });
+}
+
+export function useRegister(): UseMutationResult<AuthSessionResponse, Error, RegisterRequest> {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: registerAccount,
+    onSuccess: (data) => {
+      queryClient.setQueryData(AUTH_QUERY_KEY, data.user);
     },
   });
 }
@@ -47,7 +78,52 @@ export function useLogout(): UseMutationResult<{ ok: boolean }, Error, void> {
     mutationFn: logoutSession,
     onSuccess: () => {
       queryClient.setQueryData(AUTH_QUERY_KEY, null);
-      void queryClient.invalidateQueries({ queryKey: ['cases'] });
+      queryClient.removeQueries({ queryKey: ['cases'] });
+      queryClient.removeQueries({ queryKey: MY_NOTIFICATIONS_QUERY_KEY });
+      queryClient.removeQueries({ queryKey: TEAM_USERS_QUERY_KEY });
+    },
+  });
+}
+
+export function useTeamUsers(enabled: boolean): UseQueryResult<UsersListResponse, Error> {
+  return useQuery({
+    queryKey: TEAM_USERS_QUERY_KEY,
+    queryFn: fetchTeamUsers,
+    enabled,
+  });
+}
+
+export function useCreateTeamUser(): UseMutationResult<
+  UserPublic,
+  Error,
+  AdminCreateUserRequest
+> {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: createTeamUser,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: TEAM_USERS_QUERY_KEY });
+    },
+  });
+}
+
+export function useMyNotifications(
+  enabled: boolean,
+): UseQueryResult<InAppNotificationRecord[], Error> {
+  return useQuery({
+    queryKey: MY_NOTIFICATIONS_QUERY_KEY,
+    queryFn: fetchMyNotifications,
+    enabled,
+    refetchInterval: enabled ? 20_000 : false,
+  });
+}
+
+export function useMarkNotificationRead() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: markNotificationReadApi,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: MY_NOTIFICATIONS_QUERY_KEY });
     },
   });
 }

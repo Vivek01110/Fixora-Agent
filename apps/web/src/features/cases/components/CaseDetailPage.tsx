@@ -1,5 +1,5 @@
 import { hasPermission, type CaseState } from '@resolveai/shared';
-import { ArrowLeft, Clock, GitCommitHorizontal, Radio } from 'lucide-react';
+import { ArrowLeft, Radio } from 'lucide-react';
 import * as React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Badge } from '@/components/ui/Badge';
@@ -8,20 +8,27 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { useCurrentUser } from '@/features/auth/hooks/useAuth';
 import { useCaseDetail, useTransitionCase } from '../hooks/useCases';
 import { useCaseStream } from '../hooks/useCaseStream';
+import { AgentControlsPanel } from './AgentControlsPanel';
 import { CaseChatPanel } from './CaseChatPanel';
 import { CaseFilePanel } from './CaseFilePanel';
+import { CaseGuidanceBanner } from './CaseGuidanceBanner';
+import { CaseTimelineCard } from './CaseTimelineCard';
 import { ClassificationCard } from './ClassificationCard';
 import { ConflictsAndApprovalsPanel } from './ConflictsAndApprovalsPanel';
 import { EvidenceAndToolsPanel } from './EvidenceAndToolsPanel';
 import { OwnershipPanel } from './OwnershipPanel';
 import { PrdPanel } from './PrdPanel';
 
+type CaseWorkspaceTab = 'all' | 'chat' | 'evidence' | 'prd' | 'ownership';
+
 export function CaseDetailPage(): React.JSX.Element {
   const { id = '' } = useParams<{ id: string }>();
   const { data: currentUser } = useCurrentUser();
-  const { data, isLoading, isError, error } = useCaseDetail(id);
   const sseConnected = useCaseStream(id);
+  const { data, isLoading, isError, error } = useCaseDetail(id, !sseConnected);
   const transitionMutation = useTransitionCase(id);
+
+  const [activeTab, setActiveTab] = React.useState<CaseWorkspaceTab>('all');
   const [reason, setReason] = React.useState('');
   const [transitionError, setTransitionError] = React.useState<string | null>(null);
 
@@ -47,6 +54,8 @@ export function CaseDetailPage(): React.JSX.Element {
 
   const canOverride = currentUser ? hasPermission(currentUser.role, 'cases:transition') : false;
   const canApprove = currentUser ? hasPermission(currentUser.role, 'approvals:decide') : false;
+  const showSection = (tab: Exclude<CaseWorkspaceTab, 'all'>) =>
+    activeTab === 'all' || activeTab === tab;
 
   const handleTransition = (toState: CaseState): void => {
     setTransitionError(null);
@@ -58,6 +67,17 @@ export function CaseDetailPage(): React.JSX.Element {
       },
     );
   };
+
+  const tabs: Array<{ key: CaseWorkspaceTab; label: string }> = [
+    { key: 'all', label: 'All Sections' },
+    { key: 'chat', label: `Chat & Case File (${data.messages.length})` },
+    {
+      key: 'evidence',
+      label: `Evidence & Tools (${data.caseFile.evidence.length + data.toolCalls.length})`,
+    },
+    { key: 'prd', label: `PRD & Tickets (${data.prdVersions.length + data.tickets.length})` },
+    { key: 'ownership', label: `Ownership & Audit (${data.followUps.length + data.timeline.length})` },
+  ];
 
   return (
     <div className="space-y-6">
@@ -71,7 +91,7 @@ export function CaseDetailPage(): React.JSX.Element {
         </Link>
         <Badge variant={sseConnected ? 'success' : 'secondary'}>
           <Radio className="mr-1 h-3 w-3" aria-hidden="true" />
-          {sseConnected ? 'Live SSE' : 'Connecting SSE'}
+          {sseConnected ? 'Live SSE' : 'Auto-Sync'}
         </Badge>
       </div>
 
@@ -123,81 +143,72 @@ export function CaseDetailPage(): React.JSX.Element {
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <CaseChatPanel caseId={id} messages={data.messages} />
-        <div className="space-y-6">
-          <ClassificationCard
-            caseId={id}
-            classifications={data.classifications}
-            canOverride={canOverride}
-          />
-          <CaseFilePanel caseFile={data.caseFile} />
-        </div>
+      <CaseGuidanceBanner detail={data} userRole={currentUser?.role} />
+
+      <div className="flex flex-wrap gap-1.5 rounded-lg border bg-card p-2">
+        {tabs.map((tab) => (
+          <Button
+            key={tab.key}
+            size="sm"
+            variant={activeTab === tab.key ? 'default' : 'ghost'}
+            onClick={() => setActiveTab(tab.key)}
+          >
+            {tab.label}
+          </Button>
+        ))}
       </div>
 
-      <EvidenceAndToolsPanel evidence={data.caseFile.evidence} toolCalls={data.toolCalls} />
+      {showSection('chat') ? (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <CaseChatPanel caseId={id} messages={data.messages} />
+          <div className="space-y-6">
+            <ClassificationCard
+              caseId={id}
+              classifications={data.classifications}
+              canOverride={canOverride}
+            />
+            <CaseFilePanel caseFile={data.caseFile} />
+          </div>
+        </div>
+      ) : null}
 
-      <PrdPanel prdVersions={data.prdVersions} />
+      {showSection('evidence') ? (
+        <div className="space-y-6">
+          {canOverride ? <AgentControlsPanel caseId={id} /> : null}
+          <EvidenceAndToolsPanel evidence={data.caseFile.evidence} toolCalls={data.toolCalls} />
+        </div>
+      ) : null}
 
-      <ConflictsAndApprovalsPanel
-        caseId={id}
-        conflicts={data.conflicts}
-        approvals={data.approvals}
-        tickets={data.tickets}
-        canResolveConflict={canOverride}
-        canApprove={canApprove}
-      />
+      {showSection('prd') ? (
+        <div className="space-y-6">
+          <PrdPanel prdVersions={data.prdVersions} />
+          <ConflictsAndApprovalsPanel
+            caseId={id}
+            conflicts={data.conflicts}
+            approvals={data.approvals}
+            tickets={data.tickets}
+            canResolveConflict={canOverride}
+            canApprove={canApprove}
+          />
+        </div>
+      ) : null}
 
-      <OwnershipPanel
-        caseId={id}
-        caseState={data.case.state}
-        caseTitle={data.case.title}
-        duplicateLink={data.duplicateLink ?? null}
-        followUps={data.followUps ?? []}
-        notifications={data.notifications ?? []}
-        tickets={data.tickets}
-        canEdit={canOverride}
-        canConfirmVerification={canOverride || currentUser?.id === data.case.requesterId}
-      />
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Clock className="h-4 w-4 text-primary" aria-hidden="true" />
-            Case Timeline &amp; Audit Trail
-          </CardTitle>
-          <CardDescription>
-            Chronological log of messages, state transitions, decisions, facts, and evidence.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {data.timeline.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No timeline events recorded yet.</p>
-          ) : (
-            <ol className="space-y-4">
-              {data.timeline.map((item) => (
-                <li key={item.id} className="flex gap-3 border-l-2 border-border pl-4">
-                  <GitCommitHorizontal
-                    className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <Badge variant="outline">{item.kind}</Badge>
-                      <span className="font-medium text-foreground">{item.title}</span>
-                      <span className="text-muted-foreground">by {item.actorRole}</span>
-                      <span className="text-muted-foreground">
-                        • {new Date(item.createdAt).toLocaleString()}
-                      </span>
-                    </div>
-                    <p className="text-sm text-muted-foreground">{item.summary}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          )}
-        </CardContent>
-      </Card>
+      {showSection('ownership') ? (
+        <div className="space-y-6">
+          <OwnershipPanel
+            caseId={id}
+            caseState={data.case.state}
+            caseTitle={data.case.title}
+            duplicateLink={data.duplicateLink ?? null}
+            followUps={data.followUps ?? []}
+            notifications={data.notifications ?? []}
+            tickets={data.tickets}
+            canEdit={canOverride}
+            canConfirmVerification={canOverride || currentUser?.id === data.case.requesterId}
+          />
+          <CaseTimelineCard timeline={data.timeline} />
+        </div>
+      ) : null}
     </div>
   );
 }

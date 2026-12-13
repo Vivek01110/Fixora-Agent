@@ -1,16 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
+  AddCaseEvidenceRequest,
   ConfirmVerificationRequest,
   UnlinkDuplicateRequest,
   UpdateTicketStatusRequest,
 } from '@resolveai/shared';
 import {
+  addCaseEvidenceApi,
   advanceDemoTimeApi,
   confirmVerificationApi,
   fetchDemoClockApi,
+  runAgentActionApi,
   searchKnowledgeApi,
   unlinkDuplicateApi,
   updateTicketStatusApi,
+  type AgentTriggerAction,
 } from '../api/ownership-api';
 import { caseDetailQueryKey, CASES_LIST_QUERY_KEY } from './useCases';
 
@@ -70,5 +74,25 @@ export function useKnowledgeSearch(query: string) {
     queryKey: ['knowledge', 'search', query],
     queryFn: () => searchKnowledgeApi(query),
     enabled: query.trim().length > 0,
+  });
+}
+
+export function useRunAgentAction(caseId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (trigger: AgentTriggerAction) => runAgentActionApi(caseId, trigger),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: caseDetailQueryKey(caseId) });
+    },
+  });
+}
+
+export function useAddCaseEvidence(caseId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: AddCaseEvidenceRequest) => addCaseEvidenceApi(caseId, input),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: caseDetailQueryKey(caseId) });
+    },
   });
 }

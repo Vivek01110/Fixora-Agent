@@ -5,6 +5,7 @@ import {
   engineeringTicketRecordSchema,
   followUpSweepResultSchema,
   knowledgeSearchResultSchema,
+  type AddCaseEvidenceRequest,
   type CaseSummary,
   type ConfirmVerificationRequest,
   type DemoClockState,
@@ -86,4 +87,36 @@ export function advanceDemoTimeApi(
 export function searchKnowledgeApi(query: string): Promise<KnowledgeSearchResult> {
   const qs = encodeURIComponent(query);
   return fetchValidatedJson(`${API_V1_PREFIX}/knowledge/search?q=${qs}`, knowledgeSearchResultSchema);
+}
+
+export type AgentTriggerAction = 'message' | 'evidence' | 'investigate' | 'fix' | 'specify' | 'verify';
+
+export function runAgentActionApi(
+  caseId: string,
+  trigger: AgentTriggerAction,
+): Promise<{ queued: boolean; trigger: string }> {
+  return fetchValidatedJson(
+    `${API_V1_PREFIX}/cases/${caseId}/agent/run`,
+    z.object({ queued: z.boolean(), trigger: z.string() }),
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ trigger }),
+    },
+  );
+}
+
+export function addCaseEvidenceApi(
+  caseId: string,
+  input: AddCaseEvidenceRequest,
+): Promise<{ id: string }> {
+  return fetchValidatedJson(
+    `${API_V1_PREFIX}/cases/${caseId}/evidence`,
+    z.object({ evidence: z.object({ id: z.string().uuid() }) }),
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    },
+  ).then((res) => res.evidence);
 }

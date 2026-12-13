@@ -41,11 +41,16 @@ export function useCasesList(): UseQueryResult<CaseListResponse, Error> {
   });
 }
 
-export function useCaseDetail(caseId: string): UseQueryResult<CaseDetailResponse, Error> {
+export function useCaseDetail(
+  caseId: string,
+  pollFallback = false,
+): UseQueryResult<CaseDetailResponse, Error> {
   return useQuery({
     queryKey: caseDetailQueryKey(caseId),
     queryFn: () => fetchCaseDetail(caseId),
     enabled: caseId.length > 0,
+    refetchInterval:
+      typeof EventSource !== 'undefined' && pollFallback ? 5000 : false,
   });
 }
 
