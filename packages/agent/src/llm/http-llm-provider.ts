@@ -57,6 +57,18 @@ export function createHttpLlmTransport(
       if (env.LLM_PROVIDER === 'gemini') {
         const base = env.LLM_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/models';
         const url = `${base}/${input.model}:generateContent?key=${encodeURIComponent(env.LLM_API_KEY)}`;
+        const thinkingConfig =
+          input.tier === 'small'
+            ? input.model.includes('gemini-3')
+              ? { thinkingLevel: 'minimal' }
+              : input.model.includes('gemini-2.5')
+                ? { thinkingBudget: 0 }
+                : undefined
+            : undefined;
+        const generationConfig: Record<string, unknown> = {
+          responseMimeType: 'application/json',
+          ...(thinkingConfig ? { thinkingConfig } : {}),
+        };
         const res = await fetch(url, {
           method: 'POST',
           signal: input.signal,
@@ -64,7 +76,7 @@ export function createHttpLlmTransport(
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: input.systemPrompt }] },
             contents: [{ role: 'user', parts: [{ text: input.userPrompt }] }],
-            generationConfig: { responseMimeType: 'application/json' },
+            generationConfig,
           }),
         });
         if (!res.ok) throw new Error(`Gemini API error: ${res.status}`);

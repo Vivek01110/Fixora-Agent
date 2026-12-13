@@ -58,7 +58,7 @@ export async function runIntakeNode(
 ): Promise<{ output: IntakeModelOutput; novelQuestions: string[] }> {
   const userPrompt = buildBoundedCaseFilePrompt(input.caseFile);
   const response = await runtime.llm.generateStructured({
-    tier: 'strong',
+    tier: 'small',
     systemPrompt: INTAKE_SYSTEM_PROMPT,
     userPrompt,
     schema: intakeModelOutputSchema,
@@ -76,16 +76,19 @@ export async function runIntakeNode(
     questions: novelQuestions,
   };
 
+  const willTransitionToTriage = input.caseFile.state === 'intake';
   await runtime.persistence.recordIntakeTurn({
     caseId: input.caseId,
     facts: output.extractedFacts,
     newQuestions: novelQuestions,
     suggestedReplies: output.suggestedReplies,
     agentReply: output.agentReply,
+    resolveOpenQuestions: output.isSufficient,
+    skipNotify: willTransitionToTriage,
     requestId: input.requestId,
   });
 
-  if (input.caseFile.state === 'intake') {
+  if (willTransitionToTriage) {
     await runtime.persistence.transitionCaseState({
       caseId: input.caseId,
       toState: 'triage',

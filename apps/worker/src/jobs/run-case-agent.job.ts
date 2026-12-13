@@ -100,14 +100,10 @@ export function createDbAgentPersistence(db: DatabaseClient): AgentPersistenceAd
         requestId: input.requestId,
       }),
     transitionCaseState: async (input) => {
-      const existing = await casesRepo.findById(input.caseId);
-      if (!existing) {
-        return;
-      }
       await casesRepo.transitionWithAudit({
         caseId: input.caseId,
         toState: input.toState,
-        actorId: existing.requesterId,
+        actorId: null,
         actorRole: 'admin',
         reason: input.reason,
         requestId: input.requestId,
@@ -145,6 +141,20 @@ export async function handleRunCaseAgentJob(
   return finalState;
 }
 
+const inFlightCaseRuns = new Map<string, Promise<unknown>>();
+
+function runSerializedByCase<T>(caseId: string, fn: () => Promise<T>): Promise<T> {
+  const prev = inFlightCaseRuns.get(caseId) ?? Promise.resolve();
+  const next = prev.catch(() => undefined).then(fn);
+  inFlightCaseRuns.set(caseId, next);
+  void next.finally(() => {
+    if (inFlightCaseRuns.get(caseId) === next) {
+      inFlightCaseRuns.delete(caseId);
+    }
+  });
+  return next;
+}
+
 export async function registerRunCaseAgentJob(
   boss: AgentBossLike,
   graph: ReturnType<typeof buildCaseAgentGraph>,
@@ -153,8 +163,16 @@ export async function registerRunCaseAgentJob(
   await boss.createQueue(WORKER_QUEUES.RUN_CASE_AGENT);
 
   await boss.work(WORKER_QUEUES.RUN_CASE_AGENT, async (jobs) => {
-    for (const job of jobs) {
-      await handleRunCaseAgentJob(job, graph, logger);
-    }
+    await Promise.all(
+      jobs.map((job) => {
+        const parsed = runCaseAgentPayloadSchema.safeParse(job.data);
+        if (!parsed.success) {
+          return handleRunCaseAgentJob(job, graph, logger);
+        }
+        return runSerializedByCase(parsed.data.caseId, () =>
+          handleRunCaseAgentJob(job, graph, logger),
+        );
+      }),
+    );
   });
 }

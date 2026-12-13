@@ -33,9 +33,13 @@ export async function runClassifyNode(
   const wasPreviouslyUnlinked = input.caseFile.decisions.some(
     (d) => d.decisionType === 'duplicate_unlinked',
   );
-  const dupOutcome = !wasPreviouslyUnlinked
-    ? await runDuplicateCheckNode(runtime, input)
-    : null;
+  const query = `${input.caseFile.title} ${input.caseFile.description}`;
+  const [dupOutcome, knowledgeResult] = await Promise.all([
+    !wasPreviouslyUnlinked ? runDuplicateCheckNode(runtime, input) : Promise.resolve(null),
+    runtime.persistence.searchKnowledge
+      ? runtime.persistence.searchKnowledge(query, 5)
+      : Promise.resolve(null),
+  ]);
 
   if (dupOutcome?.isDuplicate && dupOutcome.link) {
     const dupOutput: ClassificationModelOutput = {
@@ -57,11 +61,6 @@ export async function runClassifyNode(
     });
     return dupOutput;
   }
-
-  const query = `${input.caseFile.title} ${input.caseFile.description}`;
-  const knowledgeResult = runtime.persistence.searchKnowledge
-    ? await runtime.persistence.searchKnowledge(query, 5)
-    : null;
 
   if (knowledgeResult && knowledgeResult.unresolvedConflicts.length > 0) {
     await runtime.persistence.appendAgentMessage?.({

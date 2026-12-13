@@ -29,6 +29,11 @@ export * from './case-graph-state.js';
 export async function createPostgresCheckpointer(databaseUrl: string): Promise<PostgresSaver> {
   const pool = new pg.Pool({
     connectionString: databaseUrl,
+    max: 4,
+    idleTimeoutMillis: 30_000,
+    connectionTimeoutMillis: 25_000,
+    keepAlive: true,
+    keepAliveInitialDelayMillis: 10_000,
     ssl: databaseUrl.includes('supabase.') ? { rejectUnauthorized: false } : undefined,
   });
   const checkpointer = new PostgresSaver(pool);
@@ -54,7 +59,7 @@ export function buildCaseAgentGraph(runtime: CaseAgentRuntime, checkpointer: Bas
         requestId: state.requestId,
       });
       return {
-        caseFile: await runtime.persistence.buildCaseFile(state.caseId),
+        caseFile: output.isSufficient ? await runtime.persistence.buildCaseFile(state.caseId) : caseFile,
         intakeOutput: output,
         askedQuestions: novelQuestions,
       };

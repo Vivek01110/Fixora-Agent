@@ -18,6 +18,7 @@ async function startWorker(): Promise<void> {
   const env = parseEnv(workerEnvSchema);
   const logger = createLogger('worker', env.LOG_LEVEL);
   const dbConnection = createDatabaseConnection(env.DATABASE_URL);
+  await dbConnection.pool.query('SELECT 1');
 
   const checkpointer = await createPostgresCheckpointer(env.DATABASE_URL);
   const llm = createLlmClientFromEnv(env, logger);
@@ -64,6 +65,8 @@ async function startWorker(): Promise<void> {
 
   const boss = new PgBoss({
     connectionString: env.DATABASE_URL,
+    max: 3,
+    pollingIntervalSeconds: 0.4,
     ssl: env.DATABASE_URL.includes('supabase.') ? { rejectUnauthorized: false } : undefined,
   });
   boss.on('error', (error) => {

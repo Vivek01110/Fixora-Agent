@@ -39,6 +39,8 @@ export interface AgentPersistenceAdapter {
     newQuestions: string[];
     suggestedReplies?: string[];
     agentReply: string;
+    resolveOpenQuestions?: boolean;
+    skipNotify?: boolean;
     requestId?: string | null;
   }) => Promise<void>;
   recordClassification: (input: {
