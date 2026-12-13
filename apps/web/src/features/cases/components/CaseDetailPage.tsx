@@ -11,6 +11,7 @@ import { useCaseStream } from '../hooks/useCaseStream';
 import { CaseChatPanel } from './CaseChatPanel';
 import { CaseFilePanel } from './CaseFilePanel';
 import { ClassificationCard } from './ClassificationCard';
+import { EvidenceAndToolsPanel } from './EvidenceAndToolsPanel';
 
 export function CaseDetailPage(): React.JSX.Element {
   const { id = '' } = useParams<{ id: string }>();
@@ -129,6 +130,8 @@ export function CaseDetailPage(): React.JSX.Element {
           <CaseFilePanel caseFile={data.caseFile} />
         </div>
       </div>
+
+      <EvidenceAndToolsPanel evidence={data.caseFile.evidence} toolCalls={data.toolCalls} />
 
       <Card>
         <CardHeader>

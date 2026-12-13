@@ -178,6 +178,30 @@ describe('Phase 1 Web Login, Case List, and Case Detail Timeline', () => {
               createdAt: '2026-12-13T07:11:00.000Z',
             },
           ],
+          toolCalls: [
+            {
+              id: 'ffffffff-ffff-4fff-8fff-000000000001',
+              toolName: 'search_logs',
+              policyDecision: 'allow',
+              input: { query: 'whatsapp' },
+              output: { matches: [] },
+              status: 'completed',
+              error: null,
+              durationMs: 12,
+              createdAt: '2026-12-13T07:11:05.000Z',
+            },
+            {
+              id: 'ffffffff-ffff-4fff-8fff-000000000002',
+              toolName: 'write_production_db',
+              policyDecision: 'deny',
+              input: { sql: 'DELETE' },
+              output: null,
+              status: 'denied',
+              error: 'Write or merge tool is strictly prohibited',
+              durationMs: 1,
+              createdAt: '2026-12-13T07:11:06.000Z',
+            },
+          ],
         }),
         { status: 200, headers: { 'Content-Type': 'application/json' } },
       );
@@ -198,5 +222,8 @@ describe('Phase 1 Web Login, Case List, and Case Detail Timeline', () => {
     expect(
       screen.getByText('Which borrower phone prefix or template is failing?'),
     ).toBeInTheDocument();
+    expect(screen.getByText(/Tool-Call Gateway Log/)).toBeInTheDocument();
+    expect(screen.getByText('search_logs')).toBeInTheDocument();
+    expect(screen.getByText('write_production_db')).toBeInTheDocument();
   });
 });
