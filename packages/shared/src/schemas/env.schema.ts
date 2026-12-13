@@ -1,0 +1,56 @@
+import { z } from 'zod';
+
+const nodeEnvSchema = z.enum(['development', 'test', 'production']).default('development');
+const logLevelSchema = z
+  .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+  .default('info');
+
+export const dbEnvSchema = z.object({
+  NODE_ENV: nodeEnvSchema,
+  DATABASE_URL: z.string().url('DATABASE_URL must be a valid PostgreSQL connection URL'),
+});
+
+export const apiEnvSchema = dbEnvSchema.extend({
+  API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  CORS_ORIGIN: z.string().min(1).default('http://localhost:5173'),
+  LOG_LEVEL: logLevelSchema,
+  RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
+  RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
+  JWT_SECRET: z
+    .string()
+    .min(16, 'JWT_SECRET must be at least 16 characters')
+    .default('resolveai-dev-jwt-secret-change-in-production'),
+  JWT_EXPIRES_IN: z.string().min(1).default('7d'),
+  AUTH_COOKIE_NAME: z.string().min(1).default('resolveai_token'),
+});
+
+export const workerEnvSchema = dbEnvSchema.extend({
+  LOG_LEVEL: logLevelSchema,
+  WORKER_HEALTH_JOB_INTERVAL_MS: z.coerce.number().int().min(1_000).default(60_000),
+  WORKER_RUN_STARTUP_PING: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
+});
+
+export type DbEnv = z.infer<typeof dbEnvSchema>;
+export type ApiEnv = z.infer<typeof apiEnvSchema>;
+export type WorkerEnv = z.infer<typeof workerEnvSchema>;
+
+/**
+ * Validates process environment variables with the given Zod schema and raises
+ * a concise configuration error listing invalid fields.
+ */
+export function parseEnv<TSchema extends z.ZodTypeAny>(
+  schema: TSchema,
+  rawEnv: Record<string, string | undefined> = process.env,
+): z.infer<TSchema> {
+  const parsed = schema.safeParse(rawEnv);
+  if (!parsed.success) {
+    const details = parsed.error.issues
+      .map((issue) => `${issue.path.join('.') || 'env'}: ${issue.message}`)
+      .join('; ');
+    throw new Error(`Invalid environment configuration: ${details}`);
+  }
+  return parsed.data;
+}
