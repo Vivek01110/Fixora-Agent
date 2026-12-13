@@ -10,6 +10,7 @@ import {
 } from '@resolveai/agent';
 import { createDatabaseConnection, ToolCallsRepository } from '@resolveai/db';
 import { WORKER_QUEUES, createLogger, parseEnv, workerEnvSchema } from '@resolveai/shared';
+import { registerFollowUpSweepJob } from './jobs/follow-up-sweep.job.js';
 import { registerPingWorkerJob } from './jobs/ping-worker.job.js';
 import { createDbAgentPersistence, registerRunCaseAgentJob } from './jobs/run-case-agent.job.js';
 
@@ -73,6 +74,7 @@ async function startWorker(): Promise<void> {
     enqueueStartupPing: env.WORKER_RUN_STARTUP_PING,
   });
   await registerRunCaseAgentJob(boss, graph, logger);
+  await registerFollowUpSweepJob(boss, dbConnection.db, logger);
 
   const intervalHandle = setInterval(() => {
     void boss

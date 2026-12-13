@@ -10,7 +10,11 @@ import {
   CaseFileRepository,
   CasesRepository,
   ConflictsRepository,
+  DuplicatesRepository,
+  FollowUpsRepository,
   InvestigationRepository,
+  KnowledgeRepository,
+  NotificationsRepository,
   notifyCaseUpdated,
   PrdRepository,
   TicketsRepository,
@@ -40,6 +44,10 @@ export function createDbAgentPersistence(db: DatabaseClient): AgentPersistenceAd
   const conflictsRepo = new ConflictsRepository(db);
   const approvalsRepo = new ApprovalsRepository(db);
   const ticketsRepo = new TicketsRepository(db);
+  const duplicatesRepo = new DuplicatesRepository(db);
+  const knowledgeRepo = new KnowledgeRepository(db);
+  const followUpsRepo = new FollowUpsRepository(db);
+  const notificationsRepo = new NotificationsRepository(db);
 
   return {
     buildCaseFile: (caseId, recentLimit) => caseFileRepo.buildCaseFile(caseId, recentLimit),
@@ -65,6 +73,21 @@ export function createDbAgentPersistence(db: DatabaseClient): AgentPersistenceAd
     countOpenConflicts: (caseId) => conflictsRepo.countOpenConflicts(caseId),
     createPendingApproval: (input) => approvalsRepo.createPendingApproval(input),
     createApprovedEngineeringTickets: (input) => ticketsRepo.createApprovedEngineeringTickets(input),
+    searchKnowledge: (query, limit) => knowledgeRepo.searchHybrid(query, limit),
+    findDuplicateCandidates: (caseId, queryText) => duplicatesRepo.findCandidates(caseId, queryText),
+    linkDuplicate: (input) => duplicatesRepo.linkDuplicate(input),
+    listTicketsForCase: (caseId) => ticketsRepo.listEngineeringTickets(caseId),
+    listPrdVersionsForCase: (caseId) => prdRepo.listPrdVersions(caseId),
+    createFollowUp: async (input) => {
+      const clock = await followUpsRepo.getClockState();
+      await followUpsRepo.createIdempotent({
+        ...input,
+        dueAt: new Date(new Date(clock.simulatedNow).getTime() + 24 * 3600_000),
+      });
+    },
+    sendNotification: async (input) => {
+      await notificationsRepo.createIfAbsent(input);
+    },
     appendAgentMessage: (input) =>
       artifactsRepo.appendMessage({
         caseId: input.caseId,
