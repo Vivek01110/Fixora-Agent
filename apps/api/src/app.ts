@@ -1,0 +1,93 @@
+import cookieParser from 'cookie-parser';
+import cors from 'cors';
+import express, { type Express, Router } from 'express';
+import rateLimit from 'express-rate-limit';
+import helmet from 'helmet';
+import { API_V1_PREFIX, createLogger, type ApiEnv, type StructuredLogger } from '@resolveai/shared';
+import { createAuthenticateMiddleware } from './middleware/auth.js';
+import { createErrorHandlerMiddleware } from './middleware/error-handler.js';
+import { notFoundMiddleware } from './middleware/not-found.js';
+import { createRequestIdMiddleware } from './middleware/request-id.js';
+import { requestLoggerMiddleware } from './middleware/request-logger.js';
+import { createAuthController } from './modules/auth/auth.controller.js';
+import { createAuthRouter } from './modules/auth/auth.routes.js';
+import { AuthService, type AuthAuditWriter, type AuthUsersStore } from './modules/auth/auth.service.js';
+import { createCasesController } from './modules/cases/cases.controller.js';
+import { createCasesRouter } from './modules/cases/cases.routes.js';
+import { CasesService, type CasesStore } from './modules/cases/cases.service.js';
+import { createHealthController } from './modules/health/health.controller.js';
+import { createHealthRouter } from './modules/health/health.routes.js';
+import { HealthService, type CheckDatabaseHealthFn } from './modules/health/health.service.js';
+
+export interface CreateAppOptions {
+  env: ApiEnv;
+  checkDatabaseHealth: CheckDatabaseHealthFn;
+  logger?: StructuredLogger;
+  usersStore?: AuthUsersStore;
+  auditWriter?: AuthAuditWriter;
+  casesStore?: CasesStore;
+  extraApiRoutes?: Router;
+}
+
+/**
+ * Builds the configured Express application with security middleware, request IDs,
+ * structured logging, rate limiting, cookie auth, RBAC routes, and centralized error handling.
+ */
+export function createApp(options: CreateAppOptions): Express {
+  const { env, checkDatabaseHealth, usersStore, auditWriter, casesStore, extraApiRoutes } = options;
+  const logger = options.logger ?? createLogger('api', env.LOG_LEVEL);
+
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(helmet());
+  app.use(
+    cors({
+      origin: env.CORS_ORIGIN,
+      credentials: true,
+    }),
+  );
+  app.use(cookieParser());
+  app.use(express.json({ limit: '1mb' }));
+
+  app.use(createRequestIdMiddleware(logger));
+  app.use(requestLoggerMiddleware);
+
+  app.use(
+    API_V1_PREFIX,
+    rateLimit({
+      windowMs: env.RATE_LIMIT_WINDOW_MS,
+      limit: env.RATE_LIMIT_MAX,
+      standardHeaders: 'draft-7',
+      legacyHeaders: false,
+    }),
+  );
+
+  const authenticate = createAuthenticateMiddleware(env);
+  const healthService = new HealthService(checkDatabaseHealth);
+  const healthController = createHealthController(healthService);
+
+  const v1Router = Router();
+  v1Router.use(createHealthRouter(healthController));
+
+  if (usersStore && auditWriter) {
+    const authService = new AuthService(env, usersStore, auditWriter);
+    const authController = createAuthController(env, authService);
+    v1Router.use(createAuthRouter(authController, authenticate));
+  }
+
+  if (casesStore) {
+    const casesService = new CasesService(casesStore);
+    const casesController = createCasesController(casesService);
+    v1Router.use(createCasesRouter(casesController, authenticate));
+  }
+
+  if (extraApiRoutes) {
+    v1Router.use(extraApiRoutes);
+  }
+  app.use(API_V1_PREFIX, v1Router);
+
+  app.use(notFoundMiddleware);
+  app.use(createErrorHandlerMiddleware(logger));
+
+  return app;
+}
