@@ -42,6 +42,9 @@ export const prdVersions = pgTable(
     version: integer('version').notNull(),
     title: text('title').notNull(),
     contentMd: text('content_md').notNull(),
+    structuredData: jsonb('structured_data').$type<Record<string, unknown>>().notNull().default({}),
+    diffSummary: text('diff_summary').notNull().default(''),
+    diffJson: jsonb('diff_json').$type<Record<string, unknown>>().notNull().default({}),
     acceptanceCriteria: jsonb('acceptance_criteria').$type<string[]>().notNull().default([]),
     successMetrics: jsonb('success_metrics').$type<string[]>().notNull().default([]),
     status: text('status').notNull().default('draft'),
@@ -86,6 +89,8 @@ export const tickets = pgTable(
     title: text('title').notNull(),
     description: text('description').notNull(),
     status: text('status').notNull().default('open'),
+    acceptanceCriteria: jsonb('acceptance_criteria').$type<string[]>().notNull().default([]),
+    approvalId: uuid('approval_id').references(() => approvals.id, { onDelete: 'restrict' }),
     assignee: text('assignee'),
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -123,4 +128,30 @@ export const followUps = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index('idx_follow_ups_case_status').on(table.caseId, table.status)],
+);
+
+export const caseConflicts = pgTable(
+  'case_conflicts',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    caseId: uuid('case_id')
+      .notNull()
+      .references(() => cases.id, { onDelete: 'cascade' }),
+    topic: text('topic').notNull(),
+    stakeholderAName: text('stakeholder_a_name').notNull(),
+    stakeholderARole: text('stakeholder_a_role').notNull(),
+    statementA: text('statement_a').notNull(),
+    recordedAAt: text('recorded_a_at').notNull(),
+    stakeholderBName: text('stakeholder_b_name').notNull(),
+    stakeholderBRole: text('stakeholder_b_role').notNull(),
+    statementB: text('statement_b').notNull(),
+    recordedBAt: text('recorded_b_at').notNull(),
+    decisionOwnerRole: text('decision_owner_role').notNull().default('approver'),
+    status: text('status').notNull().default('open'),
+    resolutionOutcome: text('resolution_outcome'),
+    resolvedBy: uuid('resolved_by').references(() => users.id, { onDelete: 'set null' }),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('idx_case_conflicts_case_status').on(table.caseId, table.status)],
 );
