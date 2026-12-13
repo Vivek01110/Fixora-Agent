@@ -20,7 +20,8 @@
     "format:check": "prettier --check .",
     "test": "pnpm -r test",
     "db:generate": "pnpm --filter @resolveai/db db:generate",
-    "db:migrate": "pnpm --filter @resolveai/db db:migrate"
+    "db:migrate": "pnpm --filter @resolveai/db db:migrate",
+    "eval:validate": "tsx evals/runner/validate-cases.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.21.0",
