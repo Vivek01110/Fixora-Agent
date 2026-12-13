@@ -15,7 +15,17 @@ export const caseClassificationSchema = z.enum(CASE_CLASSIFICATIONS);
 
 export const runCaseAgentPayloadSchema = z.object({
   caseId: z.string().uuid(),
-  trigger: z.enum(['created', 'message', 'evidence', 'investigate', 'fix', 'resume']).default('message'),
+  trigger: z
+    .enum(['created', 'message', 'evidence', 'investigate', 'fix', 'specify', 'resume'])
+    .default('message'),
+  approvalResume: z
+    .object({
+      approvalId: z.string().uuid(),
+      action: z.enum(['approve', 'reject', 'request_changes']),
+      comment: z.string(),
+      decidedBy: z.string().uuid(),
+    })
+    .optional(),
   requestId: z.string().optional(),
 });
 

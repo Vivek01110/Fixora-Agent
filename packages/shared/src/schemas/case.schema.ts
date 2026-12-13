@@ -7,6 +7,12 @@ import {
 } from './agent.schema.js';
 import { userRoleSchema } from './auth.schema.js';
 import { toolCallRecordSchema } from './investigation.schema.js';
+import {
+  approvalRecordSchema,
+  engineeringTicketRecordSchema,
+  prdVersionRecordSchema,
+  stakeholderConflictRecordSchema,
+} from './prd.schema.js';
 
 export const caseStateSchema = z.enum(CASE_STATES);
 export const casePrioritySchema = z.enum(CASE_PRIORITIES);
@@ -66,6 +72,10 @@ export const caseDetailResponseSchema = z.object({
   classifications: z.array(classificationRecordSchema),
   messages: z.array(recentMessageSummarySchema),
   toolCalls: z.array(toolCallRecordSchema),
+  prdVersions: z.array(prdVersionRecordSchema).default([]),
+  conflicts: z.array(stakeholderConflictRecordSchema).default([]),
+  approvals: z.array(approvalRecordSchema).default([]),
+  tickets: z.array(engineeringTicketRecordSchema).default([]),
 });
 
 export const caseListResponseSchema = z.object({
