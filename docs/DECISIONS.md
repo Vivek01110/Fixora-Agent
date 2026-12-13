@@ -1,0 +1,60 @@
+# Architecture Decision Records (ADR)
+
+This log records technical choices, trade-offs, and rejected alternatives across phases.
+
+---
+
+## ADR-001: pnpm Workspaces Over Single Package or Turborepo (Phase 0)
+
+- **Context**: The platform separates `api`, `web`, `worker`, `shared`, `db`, and `agent` packages with strict dependency rules (`apps/*` may import `packages/*`; `packages/*` never import `apps/*`).
+- **Decision**: Use `pnpm` workspaces with TypeScript project references and ESLint `no-restricted-imports` rules enforcing boundary constraints.
+- **Rejected Options**:
+  - *Single monolithic package*: mixes browser and Node dependencies and makes boundary enforcement difficult.
+  - *Turborepo/Nx in Phase 0*: adds orchestration overhead before build times warrant remote/task caching. Can be added later without restructuring workspaces.
+
+## ADR-002: PostgreSQL + pgvector + pg-boss Instead of Redis + BullMQ (Phase 0)
+
+- **Context**: The system needs relational persistence, vector similarity search, LangGraph checkpointing, and durable background jobs.
+- **Decision**: Standardize on PostgreSQL 16 with `pgvector`, Drizzle ORM, and `pg-boss` for background job queues.
+- **Rejected Options**:
+  - *Redis + BullMQ*: introduces an extra stateful broker and violates the project stack constraint against Redis.
+  - *Raw SQL scattered across services*: rejected in favor of isolating all SQL inside `packages/db/src/repositories`.
+
+## ADR-003: Zod-Validated Environment & Contracts in `@resolveai/shared` (Phase 0)
+
+- **Context**: API, worker, web, and db packages all share environment schemas, health contracts, and error structures.
+- **Decision**: Centralize Zod schemas (`env.schema.ts`, `health.schema.ts`, `worker.schema.ts`), typed `AppError` classes, and a structured `pino` JSON logger (always including `request_id` and `case_id`) in `@resolveai/shared`.
+- **Rejected Options**:
+  - *Per-app `process.env` reads*: fails late at runtime instead of failing fast on boot.
+  - *`console.log` text logs*: hard to correlate across API and worker or filter by `case_id`.
+
+## ADR-004: Nginx Reverse Proxy in Containerized Web + Vite Proxy in Dev (Phase 0)
+
+- **Context**: The React app calls `/api/v1/*` without hardcoding backend origins in client code.
+- **Decision**: Use Vite's `server.proxy` in local development (`VITE_API_TARGET`) and Nginx `/api/` upstream pass-through in the Docker web container.
+- **Rejected Options**:
+  - *Baking `http://localhost:4000` into frontend fetches*: breaks container networking and environment portability.
+
+---
+
+## ADR-005: httpOnly JWT Cookies + argon2id Password Hashing (Phase 1)
+
+- **Context**: The web client and API communicate over same-origin `/api/v1` (Vite proxy in dev, Nginx in Docker). Tokens stored in `localStorage` are vulnerable to XSS exfiltration.
+- **Decision**: Issue signed JWTs in `httpOnly`, `sameSite: 'lax'` cookies (`secure` in production) and hash passwords with `argon2id`.
+- **Rejected Options**:
+  - *Bearer tokens in `localStorage`*: unnecessarily increases XSS impact.
+  - *Server-side session table in Phase 1*: adds DB lookup overhead per request; stateless signed JWTs with short expiry plus active-user checks on `/me` keep Phase 1 simple while preserving role claims.
+
+## ADR-006: Code-Enforced Transition Table & RBAC Permission Matrix (Phase 1)
+
+- **Context**: Agent rule #1 states *"The model proposes; code decides. Roles, approvals, state changes and budgets are enforced in code, not in prompts."*
+- **Decision**: Define `CASE_TRANSITIONS` and `ROLE_PERMISSIONS` in `@resolveai/shared`, enforce roles/permissions in Express middleware (`requireRole`, `requirePermission`), enforce requester ownership scoping in `CasesService`/`CasesRepository`, and validate transitions inside a database transaction.
+- **Rejected Options**:
+  - *Ad-hoc `if` checks scattered in controllers*: prone to drift between endpoints and hard to audit.
+
+## ADR-007: Dual-Layer Append-Only Immutability for `audit_events` and `decisions` (Phase 1)
+
+- **Context**: Audit history and decision records must never be silently overwritten or deleted.
+- **Decision**: Omit update/delete methods from `AuditEventsRepository` AND enforce `BEFORE UPDATE OR DELETE` PostgreSQL triggers (`prevent_append_only_mutation()`) on `audit_events` and `decisions` in migration `0001_phase1_core_schema.sql`.
+- **Rejected Options**:
+  - *Application-only convention*: would still allow accidental Drizzle updates or direct SQL mutations.
