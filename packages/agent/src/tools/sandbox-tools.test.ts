@@ -5,7 +5,7 @@ import { ToolGateway, type ToolCallLogger } from '../gateway/tool-gateway.js';
 import { createDefaultToolRegistry } from './index.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const sandboxRoot = path.resolve(__dirname, '../../../../resolveai-sandbox');
+const sandboxRoot = path.resolve(__dirname, '../../../../../resolveai-sandbox');
 
 function createStubToolLogger(): {
   logger: ToolCallLogger;

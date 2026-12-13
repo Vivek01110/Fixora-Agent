@@ -82,7 +82,7 @@ function buildDefaultHeuristicResponse(input: RawLlmGenerateInput): string {
     return buildFakeInvestigateConclusion(input.userPrompt);
   }
 
-  const lower = input.userPrompt.toLowerCase();
+  const lower = input.userPrompt.toLowerCase().replace(/"createdat"\s*:\s*"[^"]*"/g, '');
 
   if (input.systemPrompt.includes('INTAKE_ANALYST')) {
     const msgCountMatch = /"totalMessageCount"\s*:\s*(\d+)/.exec(input.userPrompt);
@@ -139,6 +139,15 @@ function buildDefaultHeuristicResponse(input: RawLlmGenerateInput): string {
     });
   }
 
+  if (lower.includes('recurrence_after_closure')) {
+    return JSON.stringify({
+      label: 'bug',
+      explanation: 'Previously closed issue recurred; treated as a regression defect rather than duplicate.',
+      evidenceIds,
+      confidence: 0.9,
+      whatWouldChangeDecision: 'Confirmation of an unrelated feature request or intentional policy change.',
+    });
+  }
   if (lower.includes('compliance') || lower.includes('7 pm') || lower.includes('19:') || lower.includes('policy')) {
     return JSON.stringify({
       label: 'config_or_operational',

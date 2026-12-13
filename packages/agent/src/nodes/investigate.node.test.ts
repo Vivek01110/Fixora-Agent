@@ -9,7 +9,7 @@ import { runInvestigateNode } from './investigate.node.js';
 import type { AgentPersistenceAdapter } from './runtime.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const sandboxRoot = path.resolve(__dirname, '../../../../resolveai-sandbox');
+const sandboxRoot = path.resolve(__dirname, '../../../../../resolveai-sandbox');
 
 function createHarness(
   caseId: string,

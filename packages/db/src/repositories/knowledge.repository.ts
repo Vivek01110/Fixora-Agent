@@ -193,7 +193,7 @@ export class KnowledgeRepository {
 
     return {
       query: clean,
-      hits: activeRows.map((r) =>
+      hits: activeRows.rows.map((r) =>
         mapKnowledgeRow({
           id: r.id,
           sourceType: r.source_type,

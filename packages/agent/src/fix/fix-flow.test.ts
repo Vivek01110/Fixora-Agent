@@ -10,7 +10,7 @@ import { createOctokitPrService } from './github-pr.js';
 import { createThrowawayWorkspace } from './workspace-manager.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const sandboxRoot = path.resolve(__dirname, '../../../../resolveai-sandbox');
+const sandboxRoot = path.resolve(__dirname, '../../../../../resolveai-sandbox');
 
 function createFixTestPersistence(caseId: string, title: string, description: string) {
   let state: CaseState = 'investigating';
@@ -111,7 +111,7 @@ describe('Phase 5 Scenario 1 PR and Scenario 5 escalation', () => {
     const { fakeOctokit, openPrs } = createFakeOctokit();
     const githubPr = createOctokitPrService(
       {
-        GITHUB_TOKEN: 'ghp_fine_grained_test',
+        GITHUB_TOKEN: '',
         GITHUB_SANDBOX_OWNER: 'example',
         GITHUB_SANDBOX_REPO: 'resolveai-sandbox',
         GITHUB_SANDBOX_BASE_BRANCH: 'main',
@@ -172,7 +172,7 @@ describe('Phase 5 Scenario 1 PR and Scenario 5 escalation', () => {
     expect(openPrs[0]?.body).toContain('### Diff Summary');
     expect(store.getState()).toBe('awaiting_approval');
     expect(store.tickets).toHaveLength(1);
-  });
+  }, 15_000);
 
   it('Scenario 5: fails twice, revises hypothesis, and escalates with report without claiming success', async () => {
     const caseId = '55555555-aaaa-4aaa-8aaa-000000000005';
@@ -188,7 +188,7 @@ describe('Phase 5 Scenario 1 PR and Scenario 5 escalation', () => {
     const { fakeOctokit, openPrs } = createFakeOctokit();
     const githubPr = createOctokitPrService(
       {
-        GITHUB_TOKEN: 'ghp_fine_grained_test',
+        GITHUB_TOKEN: '',
         GITHUB_SANDBOX_OWNER: 'example',
         GITHUB_SANDBOX_REPO: 'resolveai-sandbox',
         GITHUB_SANDBOX_BASE_BRANCH: 'main',

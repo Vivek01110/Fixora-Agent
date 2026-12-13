@@ -74,6 +74,13 @@ export const followUpSweepResultSchema = z.object({
   escalationsTriggered: z.number().int().nonnegative(),
 });
 
+export const followUpSweepPayloadSchema = z
+  .object({
+    triggeredBy: z.string().default('pg_boss'),
+    simulatedNowIso: z.string().datetime().optional(),
+  })
+  .default({});
+
 export const verificationReportModelOutputSchema = z.object({
   originalProblemMet: z.boolean(),
   passedCriteria: z.array(z.string()),

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  type CaseClassification,
   type CaseFileSummary,
   type CaseState,
   type ClassificationRecord,

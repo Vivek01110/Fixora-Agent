@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { caseStateSchema } from './case.schema.js';
+import { CASE_STATES } from '../constants/cases.js';
+
+const caseStateSchema = z.enum(CASE_STATES);
 
 export const CASE_CLASSIFICATIONS = [
   'bug',

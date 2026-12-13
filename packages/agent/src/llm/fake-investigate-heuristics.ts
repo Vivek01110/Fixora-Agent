@@ -5,9 +5,9 @@ function extractUuidListAfter(prompt: string, marker: string): string[] {
 }
 
 export function buildFakeInvestigatePlan(userPrompt: string): string {
-  const lower = userPrompt.toLowerCase();
+  const lower = (userPrompt.split('Available read-only tools:')[0] ?? userPrompt).toLowerCase();
 
-  if (lower.includes('7 pm') || lower.includes('19:') || lower.includes('dialer') || lower.includes('call')) {
+  if (lower.includes('7 pm') || lower.includes('19:') || lower.includes('dialer') || lower.includes('calling')) {
     return JSON.stringify({
       expectedBehavior: 'Recovery dialer allows 08:00-19:00 IST calls and blocks outside that window.',
       actualBehavior: 'Dialer blocked calls; need to distinguish compliance rule, config, and UTC bug.',
