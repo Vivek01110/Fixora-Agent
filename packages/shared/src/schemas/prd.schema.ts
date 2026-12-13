@@ -118,6 +118,8 @@ export const engineeringTicketRecordSchema = z.object({
   acceptanceCriteria: z.array(z.string()),
   dependsOnTicketIds: z.array(z.string().uuid()),
   approvalId: z.string().uuid().nullable(),
+  blockerReason: z.string().nullable().optional(),
+  assignee: z.string().nullable().optional(),
   createdAt: z.string().datetime(),
 });
 

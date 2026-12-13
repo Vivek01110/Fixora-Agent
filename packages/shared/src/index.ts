@@ -9,6 +9,8 @@ export * from './schemas/eval-case.schema.js';
 export * from './schemas/fix.schema.js';
 export * from './schemas/health.schema.js';
 export * from './schemas/investigation.schema.js';
+export * from './schemas/knowledge.schema.js';
+export * from './schemas/ownership.schema.js';
 export * from './schemas/prd.schema.js';
 export * from './schemas/worker.schema.js';
 export * from './types/errors.js';

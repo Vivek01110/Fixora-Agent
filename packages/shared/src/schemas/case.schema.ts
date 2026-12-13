@@ -7,6 +7,8 @@ import {
 } from './agent.schema.js';
 import { userRoleSchema } from './auth.schema.js';
 import { toolCallRecordSchema } from './investigation.schema.js';
+import { duplicateLinkRecordSchema } from './knowledge.schema.js';
+import { followUpRecordSchema, inAppNotificationRecordSchema } from './ownership.schema.js';
 import {
   approvalRecordSchema,
   engineeringTicketRecordSchema,
@@ -76,6 +78,9 @@ export const caseDetailResponseSchema = z.object({
   conflicts: z.array(stakeholderConflictRecordSchema).default([]),
   approvals: z.array(approvalRecordSchema).default([]),
   tickets: z.array(engineeringTicketRecordSchema).default([]),
+  followUps: z.array(followUpRecordSchema).optional().default([]),
+  notifications: z.array(inAppNotificationRecordSchema).optional().default([]),
+  duplicateLink: duplicateLinkRecordSchema.nullable().optional(),
 });
 
 export const caseListResponseSchema = z.object({

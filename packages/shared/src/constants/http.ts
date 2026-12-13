@@ -5,6 +5,7 @@ export const API_V1_PREFIX = '/api/v1';
 export const WORKER_QUEUES = {
   PING_WORKER: 'ping_worker',
   RUN_CASE_AGENT: 'run_case_agent',
+  FOLLOW_UP_SWEEP: 'follow_up_sweep',
 } as const;
 
 export const HTTP_STATUS = {
