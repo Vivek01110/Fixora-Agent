@@ -6,20 +6,25 @@ import {
   type UseQueryResult,
 } from '@tanstack/react-query';
 import type {
+  ApprovalDecisionRequest,
+  ApprovalRecord,
   CaseDetailResponse,
   CaseListResponse,
   CaseSummary,
   CreateCaseRequest,
   OverrideClassificationRequest,
   PostCaseMessageRequest,
+  ResolveConflictRequest,
   TransitionCaseRequest,
 } from '@resolveai/shared';
 import {
   createCase,
+  decideCaseApproval,
   fetchCaseDetail,
   fetchCasesList,
   overrideCaseClassification,
   postCaseMessage,
+  resolveCaseConflict,
   transitionCaseState,
 } from '../api/cases-api';
 
@@ -82,6 +87,33 @@ export function usePostCaseMessage(
   });
 }
 
+export function useResolveConflict(
+  caseId: string,
+): UseMutationResult<{ ok: boolean }, Error, { conflictId: string; input: ResolveConflictRequest }> {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ conflictId, input }) => resolveCaseConflict(caseId, conflictId, input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: caseDetailQueryKey(caseId) });
+    },
+  });
+}
+
+export function useDecideApproval(
+  caseId: string,
+): UseMutationResult<ApprovalRecord, Error, { approvalId: string; input: ApprovalDecisionRequest }> {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ approvalId, input }) => decideCaseApproval(caseId, approvalId, input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: CASES_LIST_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: caseDetailQueryKey(caseId) });
+    },
+  });
+}
+
 export function useOverrideClassification(
   caseId: string,
 ): UseMutationResult<{ id: string }, Error, OverrideClassificationRequest> {
@@ -90,6 +122,33 @@ export function useOverrideClassification(
   return useMutation({
     mutationFn: (input) => overrideCaseClassification(caseId, input),
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: caseDetailQueryKey(caseId) });
+    },
+  });
+}
+
+export function useResolveConflict(
+  caseId: string,
+): UseMutationResult<{ ok: boolean }, Error, { conflictId: string; input: ResolveConflictRequest }> {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ conflictId, input }) => resolveCaseConflict(caseId, conflictId, input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: caseDetailQueryKey(caseId) });
+    },
+  });
+}
+
+export function useDecideApproval(
+  caseId: string,
+): UseMutationResult<ApprovalRecord, Error, { approvalId: string; input: ApprovalDecisionRequest }> {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ approvalId, input }) => decideCaseApproval(caseId, approvalId, input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: CASES_LIST_QUERY_KEY });
       void queryClient.invalidateQueries({ queryKey: caseDetailQueryKey(caseId) });
     },
   });

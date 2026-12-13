@@ -11,7 +11,9 @@ import { useCaseStream } from '../hooks/useCaseStream';
 import { CaseChatPanel } from './CaseChatPanel';
 import { CaseFilePanel } from './CaseFilePanel';
 import { ClassificationCard } from './ClassificationCard';
+import { ConflictsAndApprovalsPanel } from './ConflictsAndApprovalsPanel';
 import { EvidenceAndToolsPanel } from './EvidenceAndToolsPanel';
+import { PrdPanel } from './PrdPanel';
 
 export function CaseDetailPage(): React.JSX.Element {
   const { id = '' } = useParams<{ id: string }>();
@@ -43,6 +45,7 @@ export function CaseDetailPage(): React.JSX.Element {
   }
 
   const canOverride = currentUser ? hasPermission(currentUser.role, 'cases:transition') : false;
+  const canApprove = currentUser ? hasPermission(currentUser.role, 'approvals:decide') : false;
 
   const handleTransition = (toState: CaseState): void => {
     setTransitionError(null);
@@ -132,6 +135,17 @@ export function CaseDetailPage(): React.JSX.Element {
       </div>
 
       <EvidenceAndToolsPanel evidence={data.caseFile.evidence} toolCalls={data.toolCalls} />
+
+      <PrdPanel prdVersions={data.prdVersions} />
+
+      <ConflictsAndApprovalsPanel
+        caseId={id}
+        conflicts={data.conflicts}
+        approvals={data.approvals}
+        tickets={data.tickets}
+        canResolveConflict={canOverride}
+        canApprove={canApprove}
+      />
 
       <Card>
         <CardHeader>

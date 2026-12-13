@@ -202,6 +202,10 @@ describe('Phase 1 Web Login, Case List, and Case Detail Timeline', () => {
               createdAt: '2026-12-13T07:11:06.000Z',
             },
           ],
+          prdVersions: [],
+          conflicts: [],
+          approvals: [],
+          tickets: [],
         }),
         { status: 200, headers: { 'Content-Type': 'application/json' } },
       );

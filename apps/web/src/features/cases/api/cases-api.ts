@@ -1,14 +1,18 @@
 import {
   API_V1_PREFIX,
+  approvalRecordSchema,
   caseDetailResponseSchema,
   caseListResponseSchema,
   caseSummarySchema,
+  type ApprovalDecisionRequest,
+  type ApprovalRecord,
   type CaseDetailResponse,
   type CaseListResponse,
   type CaseSummary,
   type CreateCaseRequest,
   type OverrideClassificationRequest,
   type PostCaseMessageRequest,
+  type ResolveConflictRequest,
   type TransitionCaseRequest,
 } from '@resolveai/shared';
 import { z } from 'zod';
@@ -85,4 +89,37 @@ export async function overrideCaseClassification(
     },
   );
   return res.classification;
+}
+
+export async function resolveCaseConflict(
+  caseId: string,
+  conflictId: string,
+  input: ResolveConflictRequest,
+): Promise<{ ok: boolean }> {
+  return fetchValidatedJson(
+    `${API_V1_PREFIX}/cases/${caseId}/conflicts/${conflictId}/resolve`,
+    z.object({ ok: z.boolean() }),
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export async function decideCaseApproval(
+  caseId: string,
+  approvalId: string,
+  input: ApprovalDecisionRequest,
+): Promise<ApprovalRecord> {
+  const res = await fetchValidatedJson(
+    `${API_V1_PREFIX}/cases/${caseId}/approvals/${approvalId}/decide`,
+    z.object({ approval: approvalRecordSchema }),
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    },
+  );
+  return res.approval;
 }
