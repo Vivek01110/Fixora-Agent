@@ -45,24 +45,12 @@ function createPmHarness(caseId: string, title: string, description: string) {
     }),
     recordIntakeTurn: async (input) => {
       for (const q of input.newQuestions) {
-        openQuestions.push({
-          id: `22222222-2222-4222-8222-${String(seq++).padStart(12, '0')}`,
-          question: q,
-          status: 'open',
-          answer: null,
-        });
+        openQuestions.push({ id: `22222222-2222-4222-8222-${String(seq++).padStart(12, '0')}`, question: q, status: 'open', answer: null });
       }
-      messages.push({
-        id: `33333333-3333-4333-8333-${String(seq++).padStart(12, '0')}`,
-        senderRole: 'agent',
-        content: input.agentReply,
-        createdAt: new Date().toISOString(),
-      });
+      messages.push({ id: `33333333-3333-4333-8333-${String(seq++).padStart(12, '0')}`, senderRole: 'agent', content: input.agentReply, createdAt: new Date().toISOString() });
     },
     recordClassification: async () => ({ id: `44444444-4444-4444-8444-${String(seq++).padStart(12, '0')}` }),
-    transitionCaseState: async (input) => {
-      state = input.toState;
-    },
+    transitionCaseState: async (input) => { state = input.toState; },
     appendAgentMessage: async (input) => {
       const id = `55555555-5555-4555-8555-${String(seq++).padStart(12, '0')}`;
       messages.push({ id, senderRole: 'agent', content: input.content, createdAt: new Date().toISOString() });
@@ -71,9 +59,7 @@ function createPmHarness(caseId: string, title: string, description: string) {
     savePrdVersion: async (input) => {
       const prior = prdVersions.at(-1);
       const version = (prior?.version ?? 0) + 1;
-      const mergedAgreed = Array.from(
-        new Set([...(prior?.structuredData.agreedDecisions ?? []), ...input.prd.agreedDecisions]),
-      );
+      const mergedAgreed = Array.from(new Set([...(prior?.structuredData.agreedDecisions ?? []), ...input.prd.agreedDecisions]));
       const record: PrdVersionRecord = {
         id: `66666666-6666-4666-8666-${String(seq++).padStart(12, '0')}`,
         version,
@@ -93,22 +79,13 @@ function createPmHarness(caseId: string, title: string, description: string) {
     recordConflicts: async (_caseId, items) => {
       for (const item of items) {
         if (!conflicts.some((c) => c.topic === item.topic)) {
-          conflicts.push({
-            ...item,
-            id: `77777777-7777-4777-8777-${String(seq++).padStart(12, '0')}`,
-            status: 'open',
-            resolutionOutcome: null,
-            resolvedAt: null,
-            createdAt: new Date().toISOString(),
-          });
+          conflicts.push({ ...item, id: `77777777-7777-4777-8777-${String(seq++).padStart(12, '0')}`, status: 'open', resolutionOutcome: null, resolvedAt: null, createdAt: new Date().toISOString() });
         }
       }
     },
     countOpenConflicts: async () => conflicts.filter((c) => c.status === 'open').length,
     createPendingApproval: async (input) => {
-      if (conflicts.some((c) => c.status === 'open')) {
-        throw new ConflictError('Conflicts block approval');
-      }
+      if (conflicts.some((c) => c.status === 'open')) throw new ConflictError('Conflicts block approval');
       const approval: ApprovalRecord = {
         id: `88888888-8888-4888-8888-${String(seq++).padStart(12, '0')}`,
         approvalType: input.approvalType,
@@ -125,30 +102,15 @@ function createPmHarness(caseId: string, title: string, description: string) {
     },
     createApprovedEngineeringTickets: async (input) => {
       const approval = approvals.find((a) => a.id === input.approvalId);
-      if (!approval || approval.status !== 'approved') {
-        throw new ConflictError('No ticket allowed without approval');
-      }
+      if (!approval || approval.status !== 'approved') throw new ConflictError('No ticket allowed without approval');
       const keyMap = new Map<string, string>();
       const out: EngineeringTicketRecord[] = input.items.map((item) => {
         const id = `99999999-9999-4999-8999-${String(seq++).padStart(12, '0')}`;
         keyMap.set(item.key, id);
-        return {
-          id,
-          externalId: null,
-          externalUrl: null,
-          title: item.title,
-          description: item.description,
-          status: 'open',
-          acceptanceCriteria: item.acceptanceCriteria,
-          dependsOnTicketIds: [],
-          approvalId: input.approvalId,
-          createdAt: new Date().toISOString(),
-        };
+        return { id, externalId: null, externalUrl: null, title: item.title, description: item.description, status: 'open', acceptanceCriteria: item.acceptanceCriteria, dependsOnTicketIds: [], approvalId: input.approvalId, createdAt: new Date().toISOString() };
       });
       input.items.forEach((item, idx) => {
-        out[idx]!.dependsOnTicketIds = item.dependsOnKeys
-          .map((k) => keyMap.get(k))
-          .filter((v): v is string => Boolean(v));
+        out[idx]!.dependsOnTicketIds = item.dependsOnKeys.map((k) => keyMap.get(k)).filter((v): v is string => Boolean(v));
       });
       tickets.push(...out);
       return out;

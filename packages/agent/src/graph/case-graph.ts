@@ -1,5 +1,4 @@
 import {
-  Annotation,
   Command,
   END,
   interrupt,
@@ -9,84 +8,21 @@ import {
   type BaseCheckpointSaver,
 } from '@langchain/langgraph';
 import { PostgresSaver } from '@langchain/langgraph-checkpoint-postgres';
-import type {
-  ApprovalAction,
-  CaseFileSummary,
-  ClassificationModelOutput,
-  EngineeringTicketRecord,
-  IntakeModelOutput,
-  InvestigationConclusionModelOutput,
-} from '@resolveai/shared';
 import { runClassifyNode } from '../nodes/classify.node.js';
-import { runFixNode, type FixNodeOutcome } from '../nodes/fix.node.js';
+import { runFixNode } from '../nodes/fix.node.js';
 import { runIntakeNode } from '../nodes/intake.node.js';
 import { runInvestigateNode } from '../nodes/investigate.node.js';
-import { runPmSpecifyNode, type PmSpecifyOutcome } from '../nodes/pm-specify.node.js';
+import { runPmSpecifyNode } from '../nodes/pm-specify.node.js';
 import { runPmTicketsNode } from '../nodes/pm-tickets.node.js';
 import type { CaseAgentRuntime } from '../nodes/runtime.js';
+import {
+  CaseAgentAnnotation,
+  type ApprovalResumePayload,
+  type CaseAgentGraphState,
+  type CaseAgentTrigger,
+} from './case-graph-state.js';
 
-export type CaseAgentTrigger =
-  | 'created'
-  | 'message'
-  | 'evidence'
-  | 'investigate'
-  | 'fix'
-  | 'specify'
-  | 'resume';
-
-export interface ApprovalResumePayload {
-  approvalId: string;
-  action: ApprovalAction;
-  comment: string;
-  decidedBy: string;
-}
-
-export const CaseAgentAnnotation = Annotation.Root({
-  caseId: Annotation<string>(),
-  trigger: Annotation<CaseAgentTrigger>(),
-  requestId: Annotation<string | null>({
-    reducer: (_prev, next) => next ?? null,
-    default: () => null,
-  }),
-  caseFile: Annotation<CaseFileSummary | null>({
-    reducer: (_prev, next) => next,
-    default: () => null,
-  }),
-  askedQuestions: Annotation<string[]>({
-    reducer: (prev, next) => Array.from(new Set([...prev, ...next])),
-    default: () => [],
-  }),
-  intakeOutput: Annotation<IntakeModelOutput | null>({
-    reducer: (_prev, next) => next,
-    default: () => null,
-  }),
-  classificationOutput: Annotation<ClassificationModelOutput | null>({
-    reducer: (_prev, next) => next,
-    default: () => null,
-  }),
-  investigationOutput: Annotation<InvestigationConclusionModelOutput | null>({
-    reducer: (_prev, next) => next,
-    default: () => null,
-  }),
-  fixOutput: Annotation<FixNodeOutcome | null>({
-    reducer: (_prev, next) => next,
-    default: () => null,
-  }),
-  pmOutput: Annotation<PmSpecifyOutcome | null>({
-    reducer: (_prev, next) => next,
-    default: () => null,
-  }),
-  approvalDecision: Annotation<ApprovalResumePayload | null>({
-    reducer: (_prev, next) => next,
-    default: () => null,
-  }),
-  ticketsOutput: Annotation<EngineeringTicketRecord[]>({
-    reducer: (_prev, next) => next,
-    default: () => [],
-  }),
-});
-
-export type CaseAgentGraphState = typeof CaseAgentAnnotation.State;
+export * from './case-graph-state.js';
 
 export async function createPostgresCheckpointer(databaseUrl: string): Promise<PostgresSaver> {
   const checkpointer = PostgresSaver.fromConnString(databaseUrl);
