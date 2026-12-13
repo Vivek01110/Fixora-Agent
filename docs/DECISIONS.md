@@ -67,3 +67,13 @@ This log records technical choices, trade-offs, and rejected alternatives across
 - **Decision**: Create `resolveai-sandbox` as a sibling Git repository with its own Postgres schema, seed/reset scripts, non-spoiler baseline tests, and `sandbox_reader` read-only role, while storing hidden acceptance tests strictly inside `Fixora-Agent/evals/hidden-tests/`.
 - **Rejected Options**:
   - *Embedding sandbox tests for planted bugs inside `resolveai-sandbox`*: would allow an investigation agent reading the target repository to copy or overfit to the hidden assertions.
+
+---
+
+## ADR-009: Provider-Neutral LLM Adapter & Postgres LISTEN/NOTIFY SSE (Phase 3)
+
+- **Context**: The agent needs two env-configured model tiers (`small` for classification/extraction, `strong` for intake reasoning), deterministic testability without network keys, and live UI updates when the background worker finishes a LangGraph turn.
+- **Decision**: Implement `ResilientLlmClient` in `packages/agent/src/llm/` wrapping `RawLlmTransport` (`HttpLlmTransport` for OpenAI/Anthropic/Gemini and `FakeLlmTransport` for tests/offline dev) with Zod validation, bounded retries, timeouts, and token/cost logging; use PostgreSQL `LISTEN/NOTIFY` (`case_updates`) bridged to `/api/v1/cases/:id/events` SSE.
+- **Rejected Options**:
+  - *Hardcoding a single LLM vendor SDK*: hinders swapping small/strong providers by env.
+  - *Adding Redis Pub/Sub for SSE*: violates the no-Redis stack constraint when PostgreSQL `LISTEN/NOTIFY` works across `worker` and `api` with zero extra infrastructure.
