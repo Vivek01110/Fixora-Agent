@@ -72,10 +72,16 @@ export class CaseFileRepository {
           .where(eq(messages.caseId, caseId)),
       ]);
 
+    const readSuggestions = (meta: Record<string, unknown>): string[] =>
+      Array.isArray(meta.suggestedReplies)
+        ? meta.suggestedReplies.filter((v): v is string => typeof v === 'string')
+        : [];
+
     const recentMessages = [...recentDesc].reverse().map((m) => ({
       id: m.id,
       senderRole: m.senderRole,
       content: m.content,
+      suggestedReplies: readSuggestions(m.metadata),
       createdAt: m.createdAt.toISOString(),
     }));
 
@@ -134,6 +140,9 @@ export class CaseFileRepository {
       id: m.id,
       senderRole: m.senderRole,
       content: m.content,
+      suggestedReplies: Array.isArray(m.metadata.suggestedReplies)
+        ? m.metadata.suggestedReplies.filter((v): v is string => typeof v === 'string')
+        : [],
       createdAt: m.createdAt.toISOString(),
     }));
   }

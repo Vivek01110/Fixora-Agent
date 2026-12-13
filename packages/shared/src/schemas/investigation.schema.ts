@@ -64,6 +64,49 @@ export const investigationConclusionModelOutputSchema = z.object({
     .nullable()
     .optional()
     .transform((v) => v ?? undefined),
+  faultFilePath: z
+    .string()
+    .nullable()
+    .optional()
+    .transform((v) => v ?? undefined),
+  faultSummary: z
+    .string()
+    .nullable()
+    .optional()
+    .transform((v) => v ?? undefined),
+  proposedSolution: z
+    .string()
+    .nullable()
+    .optional()
+    .transform((v) => v ?? undefined),
+  proposedCode: z
+    .string()
+    .nullable()
+    .optional()
+    .transform((v) => v ?? undefined),
+});
+
+export const bugProposalRecordSchema = z.object({
+  id: z.string().uuid(),
+  caseId: z.string().uuid(),
+  faultFilePath: z.string().nullable(),
+  faultSummary: z.string(),
+  proposedSolution: z.string(),
+  proposedCode: z.string().nullable(),
+  unifiedDiff: z.string().nullable(),
+  riskAssessment: z.string().nullable(),
+  testOutput: z.string().nullable(),
+  testsPassed: z.boolean(),
+  status: z.enum(['proposed', 'edited', 'pr_opened', 'verified']),
+  prNumber: z.number().int().nullable(),
+  prUrl: z.string().nullable(),
+  createdAt: z.string().datetime(),
+});
+
+export const applyProposalEditRequestSchema = z.object({
+  targetFile: z.string().trim().min(3).max(255),
+  updatedContent: z.string().min(10, 'Patched file content cannot be empty'),
+  note: z.string().trim().min(3).max(1000).optional(),
 });
 
 export type ToolPolicyDecision = z.infer<typeof toolPolicyDecisionSchema>;
@@ -74,3 +117,5 @@ export type InvestigationPlanModelOutput = z.infer<typeof investigationPlanModel
 export type InvestigationConclusionModelOutput = z.infer<
   typeof investigationConclusionModelOutputSchema
 >;
+export type BugProposalRecord = z.infer<typeof bugProposalRecordSchema>;
+export type ApplyProposalEditRequest = z.infer<typeof applyProposalEditRequestSchema>;

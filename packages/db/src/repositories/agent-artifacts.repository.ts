@@ -22,6 +22,7 @@ export interface RecordIntakeInput {
   caseId: string;
   facts: Array<{ factKey: string; value: string; source: string }>;
   newQuestions: string[];
+  suggestedReplies?: string[];
   agentReply: string;
   requestId?: string | null;
 }
@@ -112,7 +113,10 @@ export class AgentArtifactsRepository {
           senderId: null,
           senderRole: 'agent',
           content: input.agentReply,
-          metadata: { questionsCount: input.newQuestions.length },
+          metadata: {
+            questionsCount: input.newQuestions.length,
+            suggestedReplies: input.suggestedReplies ?? [],
+          },
         })
         .returning({ id: messages.id });
 

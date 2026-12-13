@@ -74,6 +74,7 @@ export const recentMessageSummarySchema = z.object({
   id: z.string().uuid(),
   senderRole: z.string().min(1),
   content: z.string().min(1),
+  suggestedReplies: z.array(z.string()).optional(),
   createdAt: z.string().datetime(),
 });
 
@@ -118,6 +119,11 @@ export const intakeModelOutputSchema = z.object({
   questions: z
     .array(z.string().min(5))
     .transform((items) => items.slice(0, 2)),
+  suggestedReplies: z
+    .array(z.string().min(3))
+    .optional()
+    .default([])
+    .transform((items) => items.slice(0, 4)),
   isSufficient: z.boolean(),
   agentReply: z.string().min(5),
 });

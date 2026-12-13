@@ -1,5 +1,6 @@
 import {
   type AnyPgColumn,
+  boolean,
   index,
   integer,
   jsonb,
@@ -180,4 +181,28 @@ export const caseConflicts = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index('idx_case_conflicts_case_status').on(table.caseId, table.status)],
+);
+
+export const caseProposals = pgTable(
+  'case_proposals',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    caseId: uuid('case_id')
+      .notNull()
+      .references(() => cases.id, { onDelete: 'cascade' }),
+    faultFilePath: text('fault_file_path'),
+    faultSummary: text('fault_summary').notNull(),
+    proposedSolution: text('proposed_solution').notNull(),
+    proposedCode: text('proposed_code'),
+    unifiedDiff: text('unified_diff'),
+    riskAssessment: text('risk_assessment'),
+    testOutput: text('test_output'),
+    testsPassed: boolean('tests_passed').notNull().default(false),
+    status: text('status').notNull().default('proposed'),
+    prNumber: integer('pr_number'),
+    prUrl: text('pr_url'),
+    editedBy: uuid('edited_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('idx_case_proposals_case_created').on(table.caseId, table.createdAt)],
 );

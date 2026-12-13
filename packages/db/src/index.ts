@@ -18,6 +18,7 @@ export * from './repositories/knowledge-embeddings.js';
 export * from './repositories/knowledge.repository.js';
 export * from './repositories/notifications.repository.js';
 export * from './repositories/prd.repository.js';
+export * from './repositories/proposals.repository.js';
 export * from './repositories/tickets.repository.js';
 export * from './repositories/tool-calls.repository.js';
 export * from './repositories/users.repository.js';

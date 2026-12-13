@@ -6,7 +6,7 @@ import {
   recentMessageSummarySchema,
 } from './agent.schema.js';
 import { userRoleSchema } from './auth.schema.js';
-import { toolCallRecordSchema } from './investigation.schema.js';
+import { bugProposalRecordSchema, toolCallRecordSchema } from './investigation.schema.js';
 import { duplicateLinkRecordSchema } from './knowledge.schema.js';
 import { followUpRecordSchema, inAppNotificationRecordSchema } from './ownership.schema.js';
 import {
@@ -81,6 +81,7 @@ export const caseDetailResponseSchema = z.object({
   followUps: z.array(followUpRecordSchema).optional().default([]),
   notifications: z.array(inAppNotificationRecordSchema).optional().default([]),
   duplicateLink: duplicateLinkRecordSchema.nullable().optional(),
+  proposals: z.array(bugProposalRecordSchema).optional().default([]),
 });
 
 export const caseListResponseSchema = z.object({
