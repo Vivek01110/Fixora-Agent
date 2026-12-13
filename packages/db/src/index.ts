@@ -8,4 +8,6 @@ export * from './repositories/case-timeline.repository.js';
 export * from './repositories/cases.repository.js';
 export * from './repositories/classification.repository.js';
 export * from './repositories/health.repository.js';
+export * from './repositories/investigation.repository.js';
+export * from './repositories/tool-calls.repository.js';
 export * from './repositories/users.repository.js';
