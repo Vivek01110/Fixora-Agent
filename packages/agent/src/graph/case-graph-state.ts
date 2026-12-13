@@ -6,6 +6,7 @@ import type {
   EngineeringTicketRecord,
   IntakeModelOutput,
   InvestigationConclusionModelOutput,
+  VerificationReportModelOutput,
 } from '@resolveai/shared';
 import type { FixNodeOutcome } from '../nodes/fix.node.js';
 import type { PmSpecifyOutcome } from '../nodes/pm-specify.node.js';
@@ -17,6 +18,7 @@ export type CaseAgentTrigger =
   | 'investigate'
   | 'fix'
   | 'specify'
+  | 'verify'
   | 'resume';
 
 export interface ApprovalResumePayload {
@@ -68,6 +70,10 @@ export const CaseAgentAnnotation = Annotation.Root({
   ticketsOutput: Annotation<EngineeringTicketRecord[]>({
     reducer: (_prev, next) => next,
     default: () => [],
+  }),
+  verificationOutput: Annotation<VerificationReportModelOutput | null>({
+    reducer: (_prev, next) => next,
+    default: () => null,
   }),
 });
 

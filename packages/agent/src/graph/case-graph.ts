@@ -14,6 +14,7 @@ import { runIntakeNode } from '../nodes/intake.node.js';
 import { runInvestigateNode } from '../nodes/investigate.node.js';
 import { runPmSpecifyNode } from '../nodes/pm-specify.node.js';
 import { runPmTicketsNode } from '../nodes/pm-tickets.node.js';
+import { runVerifyNode } from '../nodes/verify.node.js';
 import type { CaseAgentRuntime } from '../nodes/runtime.js';
 import {
   CaseAgentAnnotation,
@@ -151,8 +152,21 @@ export function buildCaseAgentGraph(runtime: CaseAgentRuntime, checkpointer: Bas
         ticketsOutput,
       };
     })
+    .addNode('verify', async (state) => {
+      const refreshedCaseFile = await runtime.persistence.buildCaseFile(state.caseId);
+      const verificationOutput = await runVerifyNode(runtime, {
+        caseId: state.caseId,
+        caseFile: refreshedCaseFile,
+        requestId: state.requestId,
+      });
+      return {
+        caseFile: await runtime.persistence.buildCaseFile(state.caseId),
+        verificationOutput,
+      };
+    })
     .addEdge(START, 'build_case_file')
     .addConditionalEdges('build_case_file', (state) => {
+      if (state.trigger === 'verify') return 'verify';
       if (state.trigger === 'specify') return 'specify';
       if (state.trigger === 'fix') return 'fix';
       if (state.trigger === 'investigate') return 'investigate';
@@ -187,6 +201,7 @@ export function buildCaseAgentGraph(runtime: CaseAgentRuntime, checkpointer: Bas
       return END;
     })
     .addEdge('create_tickets', END)
+    .addEdge('verify', END)
     .addEdge('fix', END);
 
   return workflow.compile({ checkpointer });

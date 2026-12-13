@@ -7,6 +7,7 @@ import {
 } from '@resolveai/shared';
 import { buildBoundedCaseFilePrompt } from '../knowledge/case-file-builder.js';
 import { CLASSIFY_SYSTEM_PROMPT } from '../prompts/classify.prompt.js';
+import { runDuplicateCheckNode } from './duplicate.node.js';
 import type { CaseAgentRuntime } from './runtime.js';
 
 function resolveTargetState(
@@ -29,7 +30,61 @@ export async function runClassifyNode(
     requestId?: string | null;
   },
 ): Promise<ClassificationModelOutput> {
-  const userPrompt = buildBoundedCaseFilePrompt(input.caseFile);
+  const wasPreviouslyUnlinked = input.caseFile.decisions.some(
+    (d) => d.decisionType === 'duplicate_unlinked',
+  );
+  const dupOutcome = !wasPreviouslyUnlinked
+    ? await runDuplicateCheckNode(runtime, input)
+    : null;
+
+  if (dupOutcome?.isDuplicate && dupOutcome.link) {
+    const dupOutput: ClassificationModelOutput = {
+      label: 'duplicate',
+      explanation: `Linked as duplicate of ${dupOutcome.link.canonicalCaseNumber} (${dupOutcome.link.canonicalTitle}). Evidence: ${dupOutcome.matchingEvidence.join('; ')}`,
+      evidenceIds: input.caseFile.evidence.slice(0, 2).map((e) => e.id),
+      confidence: 0.9,
+      whatWouldChangeDecision: 'A human unlinks the duplicate pointer or provides distinct root cause evidence.',
+    };
+    await runtime.persistence.recordClassification({
+      caseId: input.caseId,
+      category: 'duplicate',
+      rationale: dupOutput.explanation,
+      evidenceIds: dupOutput.evidenceIds,
+      confidence: dupOutput.confidence,
+      whatWouldChangeDecision: dupOutput.whatWouldChangeDecision,
+      createdBy: 'agent',
+      requestId: input.requestId,
+    });
+    return dupOutput;
+  }
+
+  const query = `${input.caseFile.title} ${input.caseFile.description}`;
+  const knowledgeResult = runtime.persistence.searchKnowledge
+    ? await runtime.persistence.searchKnowledge(query, 5)
+    : null;
+
+  if (knowledgeResult && knowledgeResult.unresolvedConflicts.length > 0) {
+    await runtime.persistence.appendAgentMessage?.({
+      caseId: input.caseId,
+      content: `Surfaced ${knowledgeResult.unresolvedConflicts.length} unresolved knowledge conflict(s) for human review: ${knowledgeResult.unresolvedConflicts.map((c) => c.title).join(', ')}`,
+      requestId: input.requestId,
+    });
+  }
+
+  const corrections = knowledgeResult?.hits.filter((h) => h.sourceType === 'human_correction') ?? [];
+  const promptParts = [buildBoundedCaseFilePrompt(input.caseFile)];
+  if (dupOutcome?.isRecurrenceAfterClosure) {
+    promptParts.push(
+      `RECURRENCE_AFTER_CLOSURE: Closed case(s) ${dupOutcome.closedMatchCaseNumbers.join(', ')} matched; recurrence after closure is a regression, NEVER a duplicate.`,
+    );
+  }
+  if (corrections.length > 0) {
+    promptParts.push(`KNOWN_HUMAN_CORRECTIONS:\n${corrections.map((c) => `${c.title}: ${c.content}`).join('\n')}`);
+  } else if (knowledgeResult && knowledgeResult.hits.length > 0) {
+    promptParts.push(`RELEVANT_KNOWLEDGE:\n${knowledgeResult.hits.map((h) => `[${h.sourceType}:${h.source}] ${h.title}: ${h.content}`).join('\n')}`);
+  }
+
+  const userPrompt = promptParts.join('\n\n');
   const response = await runtime.llm.generateStructured({
     tier: 'small',
     systemPrompt: CLASSIFY_SYSTEM_PROMPT,

@@ -4,6 +4,7 @@ import {
   buildFakeInvestigateConclusion,
   buildFakeInvestigatePlan,
 } from './fake-investigate-heuristics.js';
+import { buildFakeOwnershipResponse } from './fake-ownership-heuristics.js';
 import { buildFakePmResponse } from './fake-pm-heuristics.js';
 
 export type FakeLlmHandler = (input: RawLlmGenerateInput) => Promise<string> | string;
@@ -55,6 +56,12 @@ function extractEvidenceIds(prompt: string): string[] {
 }
 
 function buildDefaultHeuristicResponse(input: RawLlmGenerateInput): string {
+  if (
+    input.systemPrompt.includes('DUPLICATE_JUDGE') ||
+    input.systemPrompt.includes('DELIVERY_VERIFIER')
+  ) {
+    return buildFakeOwnershipResponse(input.systemPrompt, input.userPrompt);
+  }
   if (
     input.systemPrompt.includes('PM_SPECIFIER') ||
     input.systemPrompt.includes('PM_TICKET_BREAKDOWN')
@@ -118,6 +125,20 @@ function buildDefaultHeuristicResponse(input: RawLlmGenerateInput): string {
   }
 
   const evidenceIds = extractEvidenceIds(input.userPrompt);
+  const corrMatch = /Corrected label:\s*(bug|new_feature|enhancement|config_or_operational|duplicate)/i.exec(
+    input.userPrompt,
+  );
+  if (corrMatch?.[1]) {
+    const correctedLabel = corrMatch[1].toLowerCase();
+    return JSON.stringify({
+      label: correctedLabel,
+      explanation: `Applied prior human correction knowledge item (${correctedLabel}).`,
+      evidenceIds,
+      confidence: 0.91,
+      whatWouldChangeDecision: 'Direct contradictory production telemetry.',
+    });
+  }
+
   if (lower.includes('compliance') || lower.includes('7 pm') || lower.includes('19:') || lower.includes('policy')) {
     return JSON.stringify({
       label: 'config_or_operational',

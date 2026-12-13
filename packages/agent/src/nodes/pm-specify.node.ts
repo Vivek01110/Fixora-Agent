@@ -45,7 +45,23 @@ export async function runPmSpecifyNode(
     }
   }
 
-  const userPrompt = [buildBoundedCaseFilePrompt(input.caseFile), ...capabilityContext].join('\n\n');
+  const knowledgeHits = runtime.persistence.searchKnowledge
+    ? await runtime.persistence.searchKnowledge(`${input.caseFile.title} ${input.caseFile.description}`, 5)
+    : null;
+  const knowledgeContext = knowledgeHits
+    ? [
+        ...knowledgeHits.hits.map((h) => `[${h.sourceType}:${h.sourceDate}] ${h.title}: ${h.content}`),
+        ...(knowledgeHits.unresolvedConflicts.length > 0
+          ? [`UNRESOLVED_KNOWLEDGE_CONFLICTS: ${knowledgeHits.unresolvedConflicts.map((c) => c.title).join('; ')}`]
+          : []),
+      ]
+    : [];
+
+  const userPrompt = [
+    buildBoundedCaseFilePrompt(input.caseFile),
+    ...capabilityContext,
+    ...knowledgeContext,
+  ].join('\n\n');
   const llmRes = await runtime.llm.generateStructured({
     tier: 'strong',
     systemPrompt: PM_SPECIFY_SYSTEM_PROMPT,

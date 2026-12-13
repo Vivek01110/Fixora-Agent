@@ -4,10 +4,14 @@ import type {
   CaseFileSummary,
   CaseState,
   DetectedConflict,
+  DuplicateCandidate,
+  DuplicateLinkRecord,
   EngineeringTicketRecord,
   EscalationReport,
+  FollowUpType,
   IntakeModelOutput,
   InvestigationNextAction,
+  KnowledgeSearchResult,
   PrdStructuredDocument,
   PrdVersionRecord,
 } from '@resolveai/shared';
@@ -125,6 +129,31 @@ export interface AgentPersistenceAdapter {
     }>;
     requestId?: string | null;
   }) => Promise<EngineeringTicketRecord[]>;
+  searchKnowledge?: (query: string, limit?: number) => Promise<KnowledgeSearchResult>;
+  findDuplicateCandidates?: (caseId: string, queryText: string) => Promise<DuplicateCandidate[]>;
+  linkDuplicate?: (input: {
+    caseId: string;
+    canonicalCaseId: string;
+    matchingEvidence: string[];
+    requestId?: string | null;
+  }) => Promise<DuplicateLinkRecord>;
+  listTicketsForCase?: (caseId: string) => Promise<EngineeringTicketRecord[]>;
+  listPrdVersionsForCase?: (caseId: string) => Promise<PrdVersionRecord[]>;
+  createFollowUp?: (input: {
+    caseId: string;
+    followUpType: FollowUpType;
+    idempotencyKey: string;
+    targetRole: string;
+    prompt: string;
+  }) => Promise<void>;
+  sendNotification?: (input: {
+    caseId: string;
+    targetRole: string;
+    notificationType: string;
+    title: string;
+    body: string;
+    idempotencyKey: string;
+  }) => Promise<void>;
 }
 
 export interface CaseAgentRuntime {
