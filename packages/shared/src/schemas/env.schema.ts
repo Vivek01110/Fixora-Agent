@@ -34,18 +34,33 @@ export const llmEnvSchema = z.object({
   LLM_MAX_RETRIES: z.coerce.number().int().min(0).max(5).default(2),
 });
 
-export const workerEnvSchema = dbEnvSchema.extend(llmEnvSchema.shape).extend({
-  LOG_LEVEL: logLevelSchema,
-  WORKER_HEALTH_JOB_INTERVAL_MS: z.coerce.number().int().min(1_000).default(60_000),
-  WORKER_RUN_STARTUP_PING: z
-    .enum(['true', 'false'])
-    .default('true')
-    .transform((value) => value === 'true'),
+export const sandboxBudgetEnvSchema = z.object({
+  SANDBOX_ROOT_PATH: z.string().min(1).default('../resolveai-sandbox'),
+  SANDBOX_API_URL: z.string().url().default('http://localhost:4100'),
+  SANDBOX_READONLY_DATABASE_URL: z
+    .string()
+    .url()
+    .default('postgresql://sandbox_reader:sandbox_readonly@localhost:5433/resolveai_sandbox'),
+  AGENT_MAX_TOOL_CALLS_PER_CASE: z.coerce.number().int().min(1).max(100).default(12),
+  AGENT_MAX_TOKENS_PER_CASE: z.coerce.number().int().min(500).max(500_000).default(50_000),
 });
+
+export const workerEnvSchema = dbEnvSchema
+  .extend(llmEnvSchema.shape)
+  .extend(sandboxBudgetEnvSchema.shape)
+  .extend({
+    LOG_LEVEL: logLevelSchema,
+    WORKER_HEALTH_JOB_INTERVAL_MS: z.coerce.number().int().min(1_000).default(60_000),
+    WORKER_RUN_STARTUP_PING: z
+      .enum(['true', 'false'])
+      .default('true')
+      .transform((value) => value === 'true'),
+  });
 
 export type DbEnv = z.infer<typeof dbEnvSchema>;
 export type ApiEnv = z.infer<typeof apiEnvSchema>;
 export type LlmEnv = z.infer<typeof llmEnvSchema>;
+export type SandboxBudgetEnv = z.infer<typeof sandboxBudgetEnvSchema>;
 export type WorkerEnv = z.infer<typeof workerEnvSchema>;
 
 /**

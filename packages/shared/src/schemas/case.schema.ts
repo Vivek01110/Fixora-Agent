@@ -6,6 +6,7 @@ import {
   recentMessageSummarySchema,
 } from './agent.schema.js';
 import { userRoleSchema } from './auth.schema.js';
+import { toolCallRecordSchema } from './investigation.schema.js';
 
 export const caseStateSchema = z.enum(CASE_STATES);
 export const casePrioritySchema = z.enum(CASE_PRIORITIES);
@@ -64,6 +65,7 @@ export const caseDetailResponseSchema = z.object({
   caseFile: caseFileSummarySchema,
   classifications: z.array(classificationRecordSchema),
   messages: z.array(recentMessageSummarySchema),
+  toolCalls: z.array(toolCallRecordSchema),
 });
 
 export const caseListResponseSchema = z.object({

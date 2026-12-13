@@ -75,6 +75,11 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-20000}
       LLM_MAX_RETRIES: ${LLM_MAX_RETRIES:-2}
+      SANDBOX_ROOT_PATH: ${SANDBOX_ROOT_PATH:-/sandbox}
+      SANDBOX_API_URL: ${SANDBOX_API_URL:-http://host.docker.internal:4100}
+      SANDBOX_READONLY_DATABASE_URL: ${SANDBOX_READONLY_DATABASE_URL:-postgresql://sandbox_reader:sandbox_readonly@host.docker.internal:5433/resolveai_sandbox}
+      AGENT_MAX_TOOL_CALLS_PER_CASE: ${AGENT_MAX_TOOL_CALLS_PER_CASE:-12}
+      AGENT_MAX_TOKENS_PER_CASE: ${AGENT_MAX_TOKENS_PER_CASE:-50000}
       DATABASE_URL: postgresql://${POSTGRES_USER:-resolveai}:${POSTGRES_PASSWORD:-resolveai_dev_password}@db:5432/${POSTGRES_DB:-resolveai}
 
   web:
