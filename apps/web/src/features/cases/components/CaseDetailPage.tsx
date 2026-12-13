@@ -9,6 +9,7 @@ import { useCurrentUser } from '@/features/auth/hooks/useAuth';
 import { useCaseDetail, useTransitionCase } from '../hooks/useCases';
 import { useCaseStream } from '../hooks/useCaseStream';
 import { AgentControlsPanel } from './AgentControlsPanel';
+import { BugSolutionProposalCard } from './BugSolutionProposalCard';
 import { CaseChatPanel } from './CaseChatPanel';
 import { CaseFilePanel } from './CaseFilePanel';
 import { CaseGuidanceBanner } from './CaseGuidanceBanner';
@@ -18,6 +19,7 @@ import { ConflictsAndApprovalsPanel } from './ConflictsAndApprovalsPanel';
 import { EvidenceAndToolsPanel } from './EvidenceAndToolsPanel';
 import { OwnershipPanel } from './OwnershipPanel';
 import { PrdPanel } from './PrdPanel';
+import { RequesterCaseView } from './RequesterCaseView';
 
 type CaseWorkspaceTab = 'all' | 'chat' | 'evidence' | 'prd' | 'ownership';
 
@@ -50,6 +52,10 @@ export function CaseDetailPage(): React.JSX.Element {
         </Link>
       </div>
     );
+  }
+
+  if (currentUser?.role === 'requester') {
+    return <RequesterCaseView detail={data} sseConnected={sseConnected} />;
   }
 
   const canOverride = currentUser ? hasPermission(currentUser.role, 'cases:transition') : false;
@@ -159,15 +165,22 @@ export function CaseDetailPage(): React.JSX.Element {
       </div>
 
       {showSection('chat') ? (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <CaseChatPanel caseId={id} messages={data.messages} />
-          <div className="space-y-6">
-            <ClassificationCard
-              caseId={id}
-              classifications={data.classifications}
-              canOverride={canOverride}
-            />
-            <CaseFilePanel caseFile={data.caseFile} />
+        <div className="space-y-6">
+          <BugSolutionProposalCard
+            caseId={id}
+            proposals={data.proposals ?? []}
+            canEdit={canOverride}
+          />
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <CaseChatPanel caseId={id} messages={data.messages} />
+            <div className="space-y-6">
+              <ClassificationCard
+                caseId={id}
+                classifications={data.classifications}
+                canOverride={canOverride}
+              />
+              <CaseFilePanel caseFile={data.caseFile} />
+            </div>
           </div>
         </div>
       ) : null}

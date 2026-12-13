@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   AddCaseEvidenceRequest,
+  ApplyProposalEditRequest,
   ConfirmVerificationRequest,
   UnlinkDuplicateRequest,
   UpdateTicketStatusRequest,
@@ -8,6 +9,7 @@ import type {
 import {
   addCaseEvidenceApi,
   advanceDemoTimeApi,
+  applyProposalEditApi,
   confirmVerificationApi,
   fetchDemoClockApi,
   runAgentActionApi,
@@ -91,6 +93,16 @@ export function useAddCaseEvidence(caseId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: AddCaseEvidenceRequest) => addCaseEvidenceApi(caseId, input),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: caseDetailQueryKey(caseId) });
+    },
+  });
+}
+
+export function useApplyProposalEdit(caseId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: ApplyProposalEditRequest) => applyProposalEditApi(caseId, input),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: caseDetailQueryKey(caseId) });
     },

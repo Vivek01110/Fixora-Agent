@@ -1,11 +1,14 @@
 import {
   API_V1_PREFIX,
+  bugProposalRecordSchema,
   caseSummarySchema,
   demoClockStateSchema,
   engineeringTicketRecordSchema,
   followUpSweepResultSchema,
   knowledgeSearchResultSchema,
   type AddCaseEvidenceRequest,
+  type ApplyProposalEditRequest,
+  type BugProposalRecord,
   type CaseSummary,
   type ConfirmVerificationRequest,
   type DemoClockState,
@@ -119,4 +122,20 @@ export function addCaseEvidenceApi(
       body: JSON.stringify(input),
     },
   ).then((res) => res.evidence);
+}
+
+export async function applyProposalEditApi(
+  caseId: string,
+  input: ApplyProposalEditRequest,
+): Promise<BugProposalRecord> {
+  const res = await fetchValidatedJson(
+    `${API_V1_PREFIX}/cases/${caseId}/proposals/apply`,
+    z.object({ proposal: bugProposalRecordSchema }),
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    },
+  );
+  return res.proposal;
 }

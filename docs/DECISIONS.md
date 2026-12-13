@@ -117,3 +117,13 @@ This log records technical choices, trade-offs, and rejected alternatives across
 - **Rejected Options**:
   - *Time-sleeping in tests or wall-clock-only delays*: makes stale-approval and SLA escalation demos flaky and slow.
   - *Silently overwriting outdated/conflicting rules*: hides rule contradictions instead of surfacing them to human owners.
+
+---
+
+## ADR-014: Role-Tailored Requester UX & Engineer Editable Code Proposals
+
+- **Context**: Non-technical requesters only need follow-up questions with guided quick replies, conversation, and resolution confirmation rather than internal classification, gateway logs, or agent internals. Engineers need clarified requirements plus concrete fault file paths, proposed fixes, diffs, and the ability to tweak the proposed code safely.
+- **Decision**: Persist LLM-suggested contextual quick-reply options in `messages.metadata.suggestedReplies`, store append-only fault diagnoses and solution diffs in `case_proposals` (via `ProposalsRepository`), branch `CaseDetailPage` in React by `currentUser.role === 'requester'` into `RequesterCaseView` vs staff `BugSolutionProposalCard`, and route engineer code edits through `POST /api/v1/cases/:id/proposals/apply` executing `applyEngineerProposalPatch` inside throwaway clones with protected-path guards and isolated test verification.
+- **Rejected Options**:
+  - *Single generic detail layout hiding only one card*: leaves requesters overwhelmed by gateway logs, hypotheses, PRDs, and classification overrides.
+  - *Direct editing of the live sandbox workspace without isolated testing*: bypasses patch-guard rules and fails to verify regressions before updating proposals or PRs.
