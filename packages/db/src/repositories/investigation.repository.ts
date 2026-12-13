@@ -1,7 +1,7 @@
 import { desc, eq } from 'drizzle-orm';
-import type { InvestigationNextAction } from '@resolveai/shared';
+import type { EscalationReport, InvestigationNextAction } from '@resolveai/shared';
 import type { DatabaseClient } from '../client.js';
-import { approvals, auditEvents, decisions, hypotheses } from '../schema/index.js';
+import { approvals, auditEvents, decisions, hypotheses, tickets } from '../schema/index.js';
 import { notifyCaseUpdated } from './case-events.repository.js';
 
 export interface HypothesisUpsertInput {
@@ -103,5 +103,99 @@ export class InvestigationRepository {
 
     await notifyCaseUpdated(this.db, input.caseId);
     return result;
+  }
+
+  async recordTicket(input: {
+    caseId: string;
+    externalId: string;
+    externalUrl: string;
+    title: string;
+    description: string;
+    requestId?: string | null;
+  }): Promise<{ id: string }> {
+    const created = await this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(tickets)
+        .values({
+          caseId: input.caseId,
+          externalId: input.externalId,
+          externalUrl: input.externalUrl,
+          title: input.title,
+          description: input.description,
+          status: 'pr_open',
+        })
+        .returning({ id: tickets.id });
+
+      if (!row) {
+        throw new Error('Failed to create ticket record');
+      }
+
+      await tx.insert(auditEvents).values({
+        caseId: input.caseId,
+        actorId: null,
+        actorRole: 'agent',
+        eventType: 'fix.pr_opened',
+        entityType: 'ticket',
+        entityId: row.id,
+        payload: {
+          externalId: input.externalId,
+          externalUrl: input.externalUrl,
+        },
+        requestId: input.requestId ?? null,
+      });
+
+      return row;
+    });
+
+    await notifyCaseUpdated(this.db, input.caseId);
+    return created;
+  }
+
+  async recordEscalationReport(report: EscalationReport, requestId?: string | null): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      const [priorDecision] = await tx
+        .select()
+        .from(decisions)
+        .where(eq(decisions.caseId, report.caseId))
+        .orderBy(desc(decisions.createdAt))
+        .limit(1);
+
+      const [nextDecision] = await tx
+        .insert(decisions)
+        .values({
+          caseId: report.caseId,
+          decisionType: 'escalation_report',
+          title: 'Escalated after failed autonomous fix attempts',
+          summary: report.wrongAssumptions.join('; ') || 'Fix attempts failed verification',
+          rationale: JSON.stringify({
+            steps: report.steps,
+            attemptedDiffCount: report.attemptedDiffs.length,
+            openQuestions: report.openQuestions,
+          }),
+          evidenceIds: report.evidence,
+          supersedesId: priorDecision?.id ?? null,
+          decidedBy: null,
+        })
+        .returning({ id: decisions.id });
+
+      if (nextDecision) {
+        await tx.insert(auditEvents).values({
+          caseId: report.caseId,
+          actorId: null,
+          actorRole: 'agent',
+          eventType: 'fix.escalated',
+          entityType: 'decision',
+          entityId: nextDecision.id,
+          payload: {
+            stepsCount: report.steps.length,
+            attemptedDiffCount: report.attemptedDiffs.length,
+            wrongAssumptions: report.wrongAssumptions,
+          },
+          requestId: requestId ?? null,
+        });
+      }
+    });
+
+    await notifyCaseUpdated(this.db, report.caseId);
   }
 }
