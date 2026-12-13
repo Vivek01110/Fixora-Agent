@@ -107,3 +107,13 @@ This log records technical choices, trade-offs, and rejected alternatives across
 - **Rejected Options**:
   - *Polling or overwriting conflicting requirements*: violates Assignment Scenario 4 and Agent Rule #4.
   - *Generating engineering tickets eagerly in draft state*: risks unauthorized work entering engineering queues prior to stakeholder sign-off.
+
+---
+
+## ADR-013: Idempotent pg-boss Sweeps, Hybrid Knowledge Ranking & Recurrence vs Duplicate Guard (Phase 7)
+
+- **Context**: Ownership requires timely stakeholder follow-ups, escalations after limits, requester verification/reopening with preserved history, hybrid retrieval over docs/PRDs/corrections, and accurate duplicate detection without conflating closed-case regressions as duplicates.
+- **Decision**: Enforce unique `idempotency_key` constraints on `follow_ups` and `notifications`, store simulated demo clock offsets in `simulation_state` so `POST /api/v1/demo/advance-time` deterministically triggers pg-boss sweep logic, combine pgvector cosine similarity with PostgreSQL `ts_rank_cd` weighting `is_approved` + recency while surfacing `disputed` items separately, and enforce in `DuplicatesRepository` + `runDuplicateCheckNode` that cases with `state === 'closed'` are treated as regressions rather than duplicates.
+- **Rejected Options**:
+  - *Time-sleeping in tests or wall-clock-only delays*: makes stale-approval and SLA escalation demos flaky and slow.
+  - *Silently overwriting outdated/conflicting rules*: hides rule contradictions instead of surfacing them to human owners.
