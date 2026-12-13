@@ -48,6 +48,9 @@ export function createDbAgentPersistence(db: DatabaseClient): AgentPersistenceAd
       }),
     recordHypotheses: (caseId, items) => investigationRepo.recordHypotheses(caseId, items),
     recordConclusion: (input) => investigationRepo.recordConclusion(input),
+    recordTicket: (input) => investigationRepo.recordTicket(input),
+    recordEscalationReport: (report, requestId) =>
+      investigationRepo.recordEscalationReport(report, requestId),
     appendAgentMessage: (input) =>
       artifactsRepo.appendMessage({
         caseId: input.caseId,

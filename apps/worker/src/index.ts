@@ -3,7 +3,9 @@ import {
   buildCaseAgentGraph,
   createDefaultToolRegistry,
   createLlmClientFromEnv,
+  createOctokitPrService,
   createPostgresCheckpointer,
+  createSandboxTestRunner,
   ToolGateway,
 } from '@resolveai/agent';
 import { createDatabaseConnection, ToolCallsRepository } from '@resolveai/db';
@@ -40,7 +42,24 @@ async function startWorker(): Promise<void> {
     logger,
   });
 
-  const graph = buildCaseAgentGraph({ llm, persistence, gateway, registry }, checkpointer);
+  const githubPr =
+    env.GITHUB_TOKEN && env.GITHUB_SANDBOX_OWNER ? createOctokitPrService(env) : undefined;
+
+  const graph = buildCaseAgentGraph(
+    {
+      llm,
+      persistence,
+      gateway,
+      registry,
+      fixRunner: {
+        sandboxRootPath: env.SANDBOX_ROOT_PATH,
+        maxAttempts: env.FIX_MAX_ATTEMPTS,
+        runTests: createSandboxTestRunner(env),
+        githubPr,
+      },
+    },
+    checkpointer,
+  );
 
   const boss = new PgBoss(env.DATABASE_URL);
   boss.on('error', (error) => {
