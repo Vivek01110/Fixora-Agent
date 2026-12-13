@@ -15,6 +15,13 @@
       "when": 1734070100000,
       "tag": "0001_phase1_core_schema",
       "breakpoints": false
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1734070200000,
+      "tag": "0002_phase3_agent_columns",
+      "breakpoints": false
     }
   ]
 }

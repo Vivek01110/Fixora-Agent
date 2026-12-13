@@ -13,6 +13,7 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./packages/db/src/migrations/0000_init_pgvector.sql:/docker-entrypoint-initdb.d/0000_init_pgvector.sql:ro
       - ./packages/db/src/migrations/0001_phase1_core_schema.sql:/docker-entrypoint-initdb.d/0001_phase1_core_schema.sql:ro
+      - ./packages/db/src/migrations/0002_phase3_agent_columns.sql:/docker-entrypoint-initdb.d/0002_phase3_agent_columns.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-resolveai} -d ${POSTGRES_DB:-resolveai}"]
       interval: 5s

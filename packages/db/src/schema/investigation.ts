@@ -59,6 +59,7 @@ export const classifications = pgTable(
     rationale: text('rationale').notNull(),
     evidenceIds: jsonb('evidence_ids').$type<string[]>().notNull().default([]),
     confidence: real('confidence').notNull().default(0.5),
+    whatWouldChange: text('what_would_change').notNull().default(''),
     isCurrent: boolean('is_current').notNull().default(true),
     supersedesId: uuid('supersedes_id').references((): AnyPgColumn => classifications.id, {
       onDelete: 'restrict',
