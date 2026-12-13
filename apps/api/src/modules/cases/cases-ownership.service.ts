@@ -1,6 +1,8 @@
 import {
   ForbiddenError,
   hasPermission,
+  type ApplyProposalEditRequest,
+  type BugProposalRecord,
   type CaseSummary,
   type ConfirmVerificationRequest,
   type EngineeringTicketRecord,
@@ -115,5 +117,32 @@ export class CasesOwnershipService {
     }
     await this.casesService.assertCaseAccess(actor, caseId);
     await this.enqueueCaseAgent?.({ caseId, trigger, requestId });
+  }
+
+  /** Allows an engineer/staff user to tweak a proposed patch and verify it in isolation. */
+  async applyProposalEdit(
+    actor: AuthenticatedActor,
+    caseId: string,
+    input: ApplyProposalEditRequest,
+    requestId: string,
+  ): Promise<BugProposalRecord> {
+    if (!hasPermission(actor.role, 'cases:transition')) {
+      throw new ForbiddenError('Role is not permitted to apply code proposals');
+    }
+    const found = await this.casesService.assertCaseAccess(actor, caseId);
+    if (!this.artifactsStore?.applyProposalEdit) {
+      throw new Error('Proposal editing not configured');
+    }
+    const existing = (await this.artifactsStore.listProposals?.(caseId)) ?? [];
+    const faultSummary = existing[0]?.faultSummary ?? found.title;
+    return this.artifactsStore.applyProposalEdit({
+      caseId,
+      caseTitle: found.title,
+      faultSummary,
+      payload: input,
+      actorId: actor.userId,
+      actorRole: actor.role,
+      requestId,
+    });
   }
 }

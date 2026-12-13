@@ -1,4 +1,5 @@
 import PgBoss from 'pg-boss';
+import { applyEngineerProposalPatch } from '@resolveai/agent';
 import {
   AgentArtifactsRepository,
   ApprovalsRepository,
@@ -13,6 +14,7 @@ import {
   KnowledgeRepository,
   NotificationsRepository,
   PrdRepository,
+  ProposalsRepository,
   runScheduledFollowUpSweep,
   subscribeCaseUpdates,
   TicketsRepository,
@@ -20,7 +22,13 @@ import {
   UsersRepository,
   VerificationRepository,
 } from '@resolveai/db';
-import { createLogger, WORKER_QUEUES } from '@resolveai/shared';
+import {
+  createLogger,
+  fixRunnerEnvSchema,
+  parseEnv,
+  sandboxBudgetEnvSchema,
+  WORKER_QUEUES,
+} from '@resolveai/shared';
 import { createApp } from './app.js';
 import { loadApiEnv } from './config/env.js';
 import type { CaseAgentArtifactsStore } from './modules/cases/cases.service.js';
@@ -55,6 +63,9 @@ async function startServer(): Promise<void> {
   const notificationsRepo = new NotificationsRepository(dbConnection.db);
   const knowledgeRepo = new KnowledgeRepository(dbConnection.db);
   const verificationRepo = new VerificationRepository(dbConnection.db);
+  const proposalsRepo = new ProposalsRepository(dbConnection.db);
+  const fixEnv = parseEnv(fixRunnerEnvSchema);
+  const sandboxEnv = parseEnv(sandboxBudgetEnvSchema);
 
   const caseArtifactsStore: CaseAgentArtifactsStore = {
     buildCaseFile: (caseId) => caseFileRepo.buildCaseFile(caseId),
@@ -71,6 +82,34 @@ async function startServer(): Promise<void> {
     listFollowUps: (caseId) => followUpsRepo.listForCase(caseId),
     listNotificationsForCase: (caseId) => notificationsRepo.listForCase(caseId),
     getDuplicateLink: (caseId) => duplicatesRepo.getDuplicateLink(caseId),
+    listProposals: (caseId) => proposalsRepo.listProposals(caseId),
+    applyProposalEdit: async (input) => {
+      const result = await applyEngineerProposalPatch({
+        caseId: input.caseId,
+        caseTitle: input.caseTitle,
+        faultSummary: input.faultSummary,
+        targetFile: input.payload.targetFile,
+        updatedContent: input.payload.updatedContent,
+        note: input.payload.note,
+        fixEnv: { ...fixEnv, SANDBOX_ROOT_PATH: sandboxEnv.SANDBOX_ROOT_PATH },
+      });
+      return proposalsRepo.saveProposal({
+        caseId: input.caseId,
+        faultFilePath: result.targetFile,
+        faultSummary: input.faultSummary,
+        proposedSolution: input.payload.note?.trim() || 'Engineer-adjusted solution patch.',
+        proposedCode: input.payload.updatedContent,
+        unifiedDiff: result.unifiedDiff,
+        testOutput: result.testOutput,
+        testsPassed: result.testsPassed,
+        status: result.testsPassed ? (result.prUrl ? 'pr_opened' : 'verified') : 'edited',
+        prNumber: result.prNumber,
+        prUrl: result.prUrl,
+        actorId: input.actorId,
+        actorRole: input.actorRole,
+        requestId: input.requestId,
+      });
+    },
     updateTicketStatus: (input) => ticketsRepo.updateTicketStatus(input),
     unlinkDuplicate: (input) => duplicatesRepo.unlinkDuplicate(input),
     confirmOrReopenCase: (input) => verificationRepo.confirmOrReopenCase(input),

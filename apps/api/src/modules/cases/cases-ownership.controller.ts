@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { HTTP_STATUS, UnauthorizedError } from '@resolveai/shared';
 import type { CasesOwnershipService } from './cases-ownership.service.js';
 import {
+  applyProposalEditRequestSchema,
   caseIdParamSchema,
   confirmVerificationRequestSchema,
   ticketIdParamSchema,
@@ -15,6 +16,7 @@ export interface CasesOwnershipController {
   unlinkDuplicate: (req: Request, res: Response, next: NextFunction) => Promise<void>;
   confirmVerification: (req: Request, res: Response, next: NextFunction) => Promise<void>;
   runAgentTrigger: (req: Request, res: Response, next: NextFunction) => Promise<void>;
+  applyProposalEdit: (req: Request, res: Response, next: NextFunction) => Promise<void>;
 }
 
 export function createCasesOwnershipController(
@@ -68,6 +70,19 @@ export function createCasesOwnershipController(
         const requestId = req.context?.requestId ?? 'unknown';
         await service.runAgentTrigger(req.auth, id, body.trigger, requestId);
         res.status(HTTP_STATUS.OK).json({ queued: true, trigger: body.trigger });
+      } catch (error) {
+        next(error);
+      }
+    },
+
+    applyProposalEdit: async (req, res, next) => {
+      try {
+        if (!req.auth) throw new UnauthorizedError('Authentication required');
+        const { id } = caseIdParamSchema.parse(req.params);
+        const body = applyProposalEditRequestSchema.parse(req.body);
+        const requestId = req.context?.requestId ?? 'unknown';
+        const proposal = await service.applyProposalEdit(req.auth, id, body, requestId);
+        res.status(HTTP_STATUS.OK).json({ proposal });
       } catch (error) {
         next(error);
       }

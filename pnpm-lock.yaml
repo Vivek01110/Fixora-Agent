@@ -53,6 +53,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@resolveai/agent':
+        specifier: workspace:*
+        version: link:../../packages/agent
       '@resolveai/db':
         specifier: workspace:*
         version: link:../../packages/db

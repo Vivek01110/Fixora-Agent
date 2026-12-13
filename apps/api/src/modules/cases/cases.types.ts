@@ -1,6 +1,8 @@
 import type {
+  ApplyProposalEditRequest,
   ApprovalAction,
   ApprovalRecord,
+  BugProposalRecord,
   CaseClassification,
   CaseDetailResponse,
   CaseFileSummary,
@@ -73,6 +75,16 @@ export interface CaseAgentArtifactsStore {
   listFollowUps?: (caseId: string) => Promise<FollowUpRecord[]>;
   listNotificationsForCase?: (caseId: string) => Promise<InAppNotificationRecord[]>;
   getDuplicateLink?: (caseId: string) => Promise<DuplicateLinkRecord | null>;
+  listProposals?: (caseId: string) => Promise<BugProposalRecord[]>;
+  applyProposalEdit?: (input: {
+    caseId: string;
+    caseTitle: string;
+    faultSummary: string;
+    payload: ApplyProposalEditRequest;
+    actorId: string;
+    actorRole: UserRole;
+    requestId?: string | null;
+  }) => Promise<BugProposalRecord>;
   updateTicketStatus?: (input: {
     caseId: string;
     ticketId: string;

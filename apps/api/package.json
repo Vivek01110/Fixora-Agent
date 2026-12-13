@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@resolveai/agent": "workspace:*",
     "@resolveai/db": "workspace:*",
     "@resolveai/shared": "workspace:*",
     "argon2": "^0.41.1",

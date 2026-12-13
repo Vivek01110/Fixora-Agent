@@ -88,6 +88,40 @@ describe('Phase 7 API Ownership, Verification Reopen, Duplicate Unlink & Demo Cl
         state = input.confirmed ? 'verifying' : 'reopened';
         return (await casesStore.findById(caseId))!;
       }),
+      listProposals: async () => [
+        {
+          id: '44444444-4444-4444-8444-000000000001',
+          caseId,
+          faultFilePath: 'src/services/dashboard.service.ts',
+          faultSummary: 'Retries counted alongside settled attempts.',
+          proposedSolution: 'Filter settled records before summing.',
+          proposedCode: 'export function getSummary() { return 1; }',
+          unifiedDiff: '--- a/src/services/dashboard.service.ts\n+++ b/src/services/dashboard.service.ts',
+          riskAssessment: 'Low risk',
+          testOutput: 'PASS',
+          testsPassed: true,
+          status: 'proposed',
+          prNumber: null,
+          prUrl: null,
+          createdAt: '2026-12-13T08:40:00.000Z',
+        },
+      ],
+      applyProposalEdit: vi.fn().mockImplementation(async (input) => ({
+        id: '44444444-4444-4444-8444-000000000002',
+        caseId: input.caseId,
+        faultFilePath: input.payload.targetFile,
+        faultSummary: input.faultSummary,
+        proposedSolution: input.payload.note ?? 'Engineer-adjusted solution patch.',
+        proposedCode: input.payload.updatedContent,
+        unifiedDiff: `--- a/${input.payload.targetFile}\n+++ b/${input.payload.targetFile}`,
+        riskAssessment: null,
+        testOutput: 'All tests passed',
+        testsPassed: true,
+        status: 'verified',
+        prNumber: null,
+        prUrl: null,
+        createdAt: '2026-12-13T09:05:00.000Z',
+      })),
     };
 
     const enqueue = vi.fn().mockResolvedValue(undefined);
@@ -150,5 +184,26 @@ describe('Phase 7 API Ownership, Verification Reopen, Duplicate Unlink & Demo Cl
       .send({ hours: 24 });
     expect(engClockRes.status).toBe(200);
     expect(engClockRes.body.sweep.followUpsCreated).toBe(1);
+
+    const reqProposalRes = await request(app)
+      .post(`/api/v1/cases/${caseId}/proposals/apply`)
+      .set('Cookie', reqCookie)
+      .send({
+        targetFile: 'src/services/dashboard.service.ts',
+        updatedContent: 'export function getSummary() { return 2; }',
+      });
+    expect(reqProposalRes.status).toBe(403);
+
+    const engProposalRes = await request(app)
+      .post(`/api/v1/cases/${caseId}/proposals/apply`)
+      .set('Cookie', engCookie)
+      .send({
+        targetFile: 'src/services/dashboard.service.ts',
+        updatedContent: 'export function getSummary() { return 2; }',
+        note: 'Exclude failed retry attempts cleanly',
+      });
+    expect(engProposalRes.status).toBe(200);
+    expect(engProposalRes.body.proposal.faultFilePath).toBe('src/services/dashboard.service.ts');
+    expect(engProposalRes.body.proposal.status).toBe('verified');
   });
 });

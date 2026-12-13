@@ -59,6 +59,11 @@ export function createCasesRouter(
       requirePermission('cases:transition'),
       ownershipController.runAgentTrigger,
     );
+    router.post(
+      '/cases/:id/proposals/apply',
+      requirePermission('cases:transition'),
+      ownershipController.applyProposalEdit,
+    );
   }
 
   return router;

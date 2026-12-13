@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 export {
   addCaseEvidenceSchema,
+  applyProposalEditRequestSchema,
   approvalDecisionRequestSchema,
   caseDetailResponseSchema,
   caseListResponseSchema,
@@ -15,6 +16,7 @@ export {
   unlinkDuplicateRequestSchema,
   updateTicketStatusRequestSchema,
   type AddCaseEvidenceRequest,
+  type ApplyProposalEditRequest,
   type ApprovalDecisionRequest,
   type CaseDetailResponse,
   type CaseListResponse,

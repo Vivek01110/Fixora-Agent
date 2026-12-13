@@ -83,6 +83,7 @@ export class CasesService {
       followUps,
       notifications,
       duplicateLink,
+      proposals,
     ] = await Promise.all([
       this.casesStore.getTimeline(caseId),
       this.artifactsStore
@@ -98,6 +99,7 @@ export class CasesService {
       this.artifactsStore?.listFollowUps?.(caseId) ?? Promise.resolve([]),
       this.artifactsStore?.listNotificationsForCase?.(caseId) ?? Promise.resolve([]),
       this.artifactsStore?.getDuplicateLink?.(caseId) ?? Promise.resolve(null),
+      this.artifactsStore?.listProposals?.(caseId) ?? Promise.resolve([]),
     ]);
 
     const allowedTransitions = hasPermission(actor.role, 'cases:transition')
@@ -119,6 +121,7 @@ export class CasesService {
       followUps,
       notifications,
       duplicateLink,
+      proposals,
     });
   }
 
