@@ -135,6 +135,49 @@ describe('Phase 1 Web Login, Case List, and Case Detail Timeline', () => {
               createdAt: '2026-12-13T07:10:00.000Z',
             },
           ],
+          caseFile: {
+            caseId,
+            title: 'WhatsApp delivery failing',
+            description: 'Customers are not receiving OTP WhatsApp messages.',
+            state: 'intake',
+            facts: [
+              {
+                id: 'cccccccc-cccc-4ccc-8ccc-000000000001',
+                factKey: 'channel',
+                value: 'WhatsApp OTP',
+                source: 'requester',
+                confidence: 1,
+              },
+            ],
+            openQuestions: [],
+            hypotheses: [],
+            decisions: [],
+            evidence: [],
+            recentMessages: [],
+            totalMessageCount: 1,
+          },
+          classifications: [
+            {
+              id: 'dddddddd-dddd-4ddd-8ddd-000000000001',
+              category: 'bug',
+              rationale: 'OTP delivery failures diverge from expected webhook behavior.',
+              evidenceIds: [],
+              confidence: 0.85,
+              whatWouldChangeDecision: 'Evidence of intentional carrier maintenance window.',
+              isCurrent: true,
+              supersedesId: null,
+              createdBy: 'agent',
+              createdAt: '2026-12-13T07:11:00.000Z',
+            },
+          ],
+          messages: [
+            {
+              id: 'eeeeeeee-eeee-4eee-8eee-000000000001',
+              senderRole: 'agent',
+              content: 'Which borrower phone prefix or template is failing?',
+              createdAt: '2026-12-13T07:11:00.000Z',
+            },
+          ],
         }),
         { status: 200, headers: { 'Content-Type': 'application/json' } },
       );
@@ -148,5 +191,12 @@ describe('Phase 1 Web Login, Case List, and Case Detail Timeline', () => {
     expect(screen.getByText('Case Timeline & Audit Trail')).toBeInTheDocument();
     expect(screen.getByText('Initialized in intake')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Move to triage' })).toBeInTheDocument();
+    expect(screen.getByText('Case File')).toBeInTheDocument();
+    expect(screen.getByText(/WhatsApp OTP/)).toBeInTheDocument();
+    expect(screen.getByText('Classification')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Override Classification/i })).toBeInTheDocument();
+    expect(
+      screen.getByText('Which borrower phone prefix or template is failing?'),
+    ).toBeInTheDocument();
   });
 });

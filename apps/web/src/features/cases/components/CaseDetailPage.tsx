@@ -1,15 +1,22 @@
-import type { CaseState } from '@resolveai/shared';
-import { ArrowLeft, Clock, GitCommitHorizontal } from 'lucide-react';
+import { hasPermission, type CaseState } from '@resolveai/shared';
+import { ArrowLeft, Clock, GitCommitHorizontal, Radio } from 'lucide-react';
 import * as React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
+import { useCurrentUser } from '@/features/auth/hooks/useAuth';
 import { useCaseDetail, useTransitionCase } from '../hooks/useCases';
+import { useCaseStream } from '../hooks/useCaseStream';
+import { CaseChatPanel } from './CaseChatPanel';
+import { CaseFilePanel } from './CaseFilePanel';
+import { ClassificationCard } from './ClassificationCard';
 
 export function CaseDetailPage(): React.JSX.Element {
   const { id = '' } = useParams<{ id: string }>();
+  const { data: currentUser } = useCurrentUser();
   const { data, isLoading, isError, error } = useCaseDetail(id);
+  const sseConnected = useCaseStream(id);
   const transitionMutation = useTransitionCase(id);
   const [reason, setReason] = React.useState('');
   const [transitionError, setTransitionError] = React.useState<string | null>(null);
@@ -34,6 +41,8 @@ export function CaseDetailPage(): React.JSX.Element {
     );
   }
 
+  const canOverride = currentUser ? hasPermission(currentUser.role, 'cases:transition') : false;
+
   const handleTransition = (toState: CaseState): void => {
     setTransitionError(null);
     transitionMutation.mutate(
@@ -47,13 +56,19 @@ export function CaseDetailPage(): React.JSX.Element {
 
   return (
     <div className="space-y-6">
-      <Link
-        to="/cases"
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Back to Cases
-      </Link>
+      <div className="flex items-center justify-between">
+        <Link
+          to="/cases"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Back to Cases
+        </Link>
+        <Badge variant={sseConnected ? 'success' : 'secondary'}>
+          <Radio className="mr-1 h-3 w-3" aria-hidden="true" />
+          {sseConnected ? 'Live SSE' : 'Connecting SSE'}
+        </Badge>
+      </div>
 
       <Card>
         <CardHeader>
@@ -73,9 +88,7 @@ export function CaseDetailPage(): React.JSX.Element {
 
           {data.allowedTransitions.length > 0 ? (
             <div className="space-y-3 border-t pt-4">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-medium">Allowed State Transitions</h3>
-              </div>
+              <h3 className="text-sm font-medium">Allowed State Transitions</h3>
               <input
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
@@ -104,6 +117,18 @@ export function CaseDetailPage(): React.JSX.Element {
           ) : null}
         </CardContent>
       </Card>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <CaseChatPanel caseId={id} messages={data.messages} />
+        <div className="space-y-6">
+          <ClassificationCard
+            caseId={id}
+            classifications={data.classifications}
+            canOverride={canOverride}
+          />
+          <CaseFilePanel caseFile={data.caseFile} />
+        </div>
+      </div>
 
       <Card>
         <CardHeader>

@@ -10,12 +10,16 @@ import type {
   CaseListResponse,
   CaseSummary,
   CreateCaseRequest,
+  OverrideClassificationRequest,
+  PostCaseMessageRequest,
   TransitionCaseRequest,
 } from '@resolveai/shared';
 import {
   createCase,
   fetchCaseDetail,
   fetchCasesList,
+  overrideCaseClassification,
+  postCaseMessage,
   transitionCaseState,
 } from '../api/cases-api';
 
@@ -60,6 +64,32 @@ export function useTransitionCase(
     mutationFn: (input) => transitionCaseState(caseId, input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: CASES_LIST_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: caseDetailQueryKey(caseId) });
+    },
+  });
+}
+
+export function usePostCaseMessage(
+  caseId: string,
+): UseMutationResult<{ id: string }, Error, PostCaseMessageRequest> {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input) => postCaseMessage(caseId, input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: caseDetailQueryKey(caseId) });
+    },
+  });
+}
+
+export function useOverrideClassification(
+  caseId: string,
+): UseMutationResult<{ id: string }, Error, OverrideClassificationRequest> {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input) => overrideCaseClassification(caseId, input),
+    onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: caseDetailQueryKey(caseId) });
     },
   });
