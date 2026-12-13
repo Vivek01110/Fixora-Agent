@@ -18,10 +18,16 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@langchain/core": "^0.3.42",
+    "@langchain/langgraph": "^0.2.57",
+    "@langchain/langgraph-checkpoint-postgres": "^0.0.5",
     "@resolveai/db": "workspace:*",
-    "@resolveai/shared": "workspace:*"
+    "@resolveai/shared": "workspace:*",
+    "pg": "^8.13.3",
+    "zod": "^3.24.2"
   },
   "devDependencies": {
+    "@types/pg": "^8.11.11",
     "vitest": "^3.0.8"
   }
 }
